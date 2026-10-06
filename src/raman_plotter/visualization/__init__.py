@@ -1,0 +1,1 @@
+"""Heat-map rendering, colormaps, color bars, scale bars, and styling."""

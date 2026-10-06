@@ -1,0 +1,1 @@
+"""Input-file parsing, detection, validation, loading, and coordinates."""
