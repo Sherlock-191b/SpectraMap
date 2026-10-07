@@ -4,10 +4,15 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QApplication,
     QMainWindow,
     QPushButton,
     QVBoxLayout,
     QWidget,
+)
+from .dialogs import (
+    show_busy_dialog,
+    show_error_dialog,
 )
 
 
@@ -286,27 +291,109 @@ class ModeSelectorWindow(QMainWindow):
         """Open the new 1D Plotter workbench."""
         from .one_d_window import OneDWindow
 
-        if self.one_d_window is None:
+        if self.one_d_window is not None:
+            self._show_window(
+                self.one_d_window
+            )
+
+            return
+
+        button = self.sender()
+
+        if button is not None:
+            button.setEnabled(
+                False
+            )
+
+        busy_dialog = show_busy_dialog(
+            self,
+            "Opening 1D Plotter...",
+        )
+
+        busy_dialog.show()
+
+        QApplication.processEvents()
+
+        try:
             self.one_d_window = OneDWindow(
                 parent=self
             )
 
-        self._show_window(
-            self.one_d_window
-        )
+            self._show_window(
+                self.one_d_window
+            )
+
+        except Exception as exc:
+            self.one_d_window = None
+
+            show_error_dialog(
+                self,
+                "1D Plotter Failed to Open",
+                str(exc),
+            )
+
+        finally:
+            busy_dialog.close()
+            busy_dialog.deleteLater()
+
+            if button is not None:
+                button.setEnabled(
+                    True
+                )
 
     def open_two_d_plotter(self):
         """Open the existing 2D Spectral Map Plotter."""
         from .main_window import MainWindow
 
-        if self.two_d_window is None:
+        if self.two_d_window is not None:
+            self._show_window(
+                self.two_d_window
+            )
+
+            return
+
+        button = self.sender()
+
+        if button is not None:
+            button.setEnabled(
+                False
+            )
+
+        busy_dialog = show_busy_dialog(
+            self,
+            "Opening 2D Plotter...",
+        )
+
+        busy_dialog.show()
+
+        QApplication.processEvents()
+
+        try:
             self.two_d_window = MainWindow(
                 parent=self
             )
 
-        self._show_window(
-            self.two_d_window
-        )
+            self._show_window(
+                self.two_d_window
+            )
+
+        except Exception as exc:
+            self.two_d_window = None
+
+            show_error_dialog(
+                self,
+                "2D Plotter Failed to Open",
+                str(exc),
+            )
+
+        finally:
+            busy_dialog.close()
+            busy_dialog.deleteLater()
+
+            if button is not None:
+                button.setEnabled(
+                    True
+                )
 
     @staticmethod
     def _show_window(window):

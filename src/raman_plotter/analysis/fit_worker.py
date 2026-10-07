@@ -13,17 +13,57 @@ def create_empty_fit_result_map(metadata: HeaderMetadata, spectral_point_count: 
     if spectral_point_count is not None:
         curves = np.full((*shape, spectral_point_count), np.nan, dtype=float)
     return FitResultMap(
-        peak_position=np.full(shape, np.nan),
-        peak_amplitude=np.full(shape, np.nan),
-        peak_intensity=np.full(shape, np.nan),
-        fwhm=np.full(shape, np.nan),
-        peak_area=np.full(shape, np.nan),
-        fit_residual=np.full(shape, np.nan),
-        r_squared=np.full(shape, np.nan),
+        peak_position=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
+        peak_amplitude=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
+        peak_intensity=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
+        fwhm=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
+        peak_area=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
+        fit_residual=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
+        r_squared=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
 
-        baseline=np.full(shape, np.nan),
-        baseline_slope=np.full(shape, np.nan),
-        baseline_curvature=np.full(shape, np.nan),
+        baseline=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
+        baseline_slope=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
+        baseline_curvature=np.full(
+    shape,
+    np.nan,
+    dtype=np.float32,
+),
 
         detected_peak_position=np.full(
             shape,
@@ -35,8 +75,16 @@ def create_empty_fit_result_map(metadata: HeaderMetadata, spectral_point_count: 
             np.nan,
         ),
 
-        fit_minimum=np.full(shape, np.nan),
-        fit_maximum=np.full(shape, np.nan),
+        fit_minimum=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
+        fit_maximum=np.full(
+            shape,
+            np.nan,
+            dtype=np.float32,
+        ),
 
         fit_status=np.full(
             shape,
@@ -59,12 +107,6 @@ def store_single_result(result: SingleFitResult, row: int, column: int, result_m
         np.nan
         if result.fit_residual is None
         else result.fit_residual
-    )
-
-    result_map.r_squared[row, column] = (
-        np.nan
-        if result.r_squared is None
-        else result.r_squared
     )
 
     result_map.r_squared[row, column] = (
@@ -146,7 +188,21 @@ def fit_dataset(
 ) -> FitResultMap:
     """Fit every spectrum in a dataset and return a complete result map."""
     settings = dict(fit_settings or {})
-    result_map = create_empty_fit_result_map(dataset.metadata, dataset.spectral_point_count)
+    store_fitted_curves = bool(
+        settings.get(
+            "store_fitted_curves",
+            False,
+        )
+    )
+
+    result_map = create_empty_fit_result_map(
+        dataset.metadata,
+        (
+            dataset.spectral_point_count
+            if store_fitted_curves
+            else None
+        ),
+    )
     total = dataset.metadata.pixel_count
     completed = 0
     status_counts = {}
@@ -163,11 +219,27 @@ def fit_dataset(
                 :,
             ]
 
+            spectrum_settings = dict(
+                settings
+            )
+
+            spectrum_settings[
+                "return_fitted_curve"
+            ] = store_fitted_curves
+
+            spectrum_settings = dict(
+                settings
+            )
+
+            spectrum_settings[
+                "return_fitted_curve"
+            ] = store_fitted_curves
+
             result = fit_single_spectrum(
                 dataset.spectral_axis,
                 raw_spectrum,
                 model_name,
-                settings,
+                spectrum_settings,
             )
 
             store_single_result(

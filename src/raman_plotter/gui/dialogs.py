@@ -1,6 +1,13 @@
 
 from pathlib import Path
-from PySide6.QtWidgets import QFileDialog, QMessageBox
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QLabel,
+    QMessageBox,
+    QProgressBar,
+    QProgressDialog,
+)
 
 
 def show_cell_value_warning(parent=None) -> bool:
@@ -56,3 +63,46 @@ def show_save_csv_dialog(parent=None):
 def show_error_dialog(parent, title: str, message: str):
     """Display a readable critical error dialog."""
     QMessageBox.critical(parent, title, message)
+
+def show_busy_dialog(
+    parent,
+    message: str,
+) -> QProgressDialog:
+    """Create an indeterminate modal dialog for a blocking operation."""
+    dialog = QProgressDialog(
+        str(message),
+        "",
+        0,
+        0,
+        parent,
+    )
+
+    dialog.setWindowTitle(
+        "Please wait"
+    )
+
+    dialog.setWindowModality(
+        Qt.WindowModality.WindowModal
+    )
+
+    dialog.setCancelButton(
+        None
+    )
+
+    dialog.setMinimumDuration(
+        0
+    )
+
+    dialog.setAutoClose(
+        False
+    )
+
+    dialog.setAutoReset(
+        False
+    )
+
+    dialog.setMinimumWidth(
+        360
+    )
+
+    return dialog

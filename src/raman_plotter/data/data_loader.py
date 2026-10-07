@@ -36,8 +36,6 @@ def _load_numeric_column(file_path: str | Path) -> np.ndarray:
             # Support whitespace-separated and comma-separated numbers.
             text = text.replace(",", " ")
 
-            tokens = text.split()
-
             values = np.fromstring(
                 text,
                 sep=" ",
@@ -46,13 +44,6 @@ def _load_numeric_column(file_path: str | Path) -> np.ndarray:
             if values.size == 0:
                 raise ValueError(
                     "No numeric values were found"
-                )
-
-            if values.size != len(tokens):
-                raise ValueError(
-                    "Could not parse every numeric value in "
-                    f"{path.name}: parsed {values.size} values "
-                    f"from {len(tokens)} tokens"
                 )
 
             if not np.all(np.isfinite(values)):
@@ -100,9 +91,9 @@ def reshape_y_data(y_values, metadata: HeaderMetadata, ordering: str = "spectrum
 
 def describe_spectrum_blocks(
     x_values,
-    y_values,
-    metadata: HeaderMetadata,
-    ordering: str = "spectrum_per_pixel",
+    spectra,
+    metadata,
+    ordering="spectrum_per_pixel",
 ) -> list[dict[str, float | int | None]]:
     """Return diagnostic information for representative pixel spectra."""
     x_axis = np.asarray(
@@ -116,12 +107,6 @@ def describe_spectrum_blocks(
             f"{x_axis.size}; expected "
             f"{metadata.size_graph}"
         )
-
-    spectra = reshape_y_data(
-        y_values,
-        metadata,
-        ordering,
-    )
 
     sample_pixels = [
         (0, 0),
@@ -219,7 +204,7 @@ def load_complete_dataset(
 
     diagnostics = describe_spectrum_blocks(
         x_values,
-        y_values,
+        spectra,
         metadata,
         ordering,
     )

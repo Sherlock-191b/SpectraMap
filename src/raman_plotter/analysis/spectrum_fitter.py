@@ -806,20 +806,40 @@ def fit_single_spectrum(
             )
         )
 
-        fitted_full = np.full(
-            y.shape,
-            np.nan,
-            dtype=float,
-        )
-
-        fitted_full[second_mask] = (
-            _evaluate_complete_model(
-                local_x,
-                model_name,
-                baseline_type,
-                final_parameters,
+        return_fitted_curve = bool(
+            settings.get(
+                "return_fitted_curve",
+                True,
             )
         )
+
+        fitted_full = None
+
+        if return_fitted_curve:
+            return_fitted_curve = bool(
+                settings.get(
+                    "return_fitted_curve",
+                    True,
+                )
+            )
+
+            fitted_full = None
+
+            if return_fitted_curve:
+                fitted_full = np.full(
+                    y.shape,
+                    np.nan,
+                    dtype=float,
+                )
+
+                fitted_full[second_mask] = (
+                    _evaluate_complete_model(
+                        local_x,
+                        model_name,
+                        baseline_type,
+                        final_parameters,
+                    )
+                )
 
         residual = calculate_residual(
             local_y,

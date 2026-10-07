@@ -34,6 +34,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from .dialogs import show_busy_dialog
+
 from .app_theme import (
     apply_normal_spinbox_cursors,
 )
@@ -1548,6 +1550,15 @@ class OneDDeconvolutionWindow(QMainWindow):
             "Running deconvolution..."
         )
 
+        busy_dialog = show_busy_dialog(
+            self,
+            "Running deconvolution...",
+        )
+
+        busy_dialog.show()
+
+        QApplication.processEvents()
+
         try:
             if auto_mode:
                 fit_result = self._run_auto_selection(
@@ -1633,6 +1644,9 @@ class OneDDeconvolutionWindow(QMainWindow):
             )
 
         finally:
+            busy_dialog.close()
+            busy_dialog.deleteLater()
+
             self.run_button.setEnabled(
                 True
             )

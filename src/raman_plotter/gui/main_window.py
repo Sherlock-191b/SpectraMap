@@ -3,7 +3,10 @@ from pathlib import Path
 
 import numpy as np
 
-from PySide6.QtCore import QThread
+from PySide6.QtCore import (
+    Qt,
+    QThread,
+)
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QProgressDialog, QSplitter, QWidget
 
 from ..analysis.fit_worker import fit_dataset
@@ -45,20 +48,146 @@ class MainWindow(QMainWindow):
         layout = QHBoxLayout(central)
         layout.addWidget(splitter)
         self.setCentralWidget(central)
+    
+    def _close_generation_progress(
+        self,
+    ):
+        """Close heatmap-generation feedback and restore import controls."""
+        if getattr(
+            self,
+            "progress_dialog",
+            None,
+        ) is not None:
+            self.progress_dialog.close()
+            self.progress_dialog.deleteLater()
+            self.progress_dialog = None
 
-    def start_auto_detection(self, folder_path: str):
+        self.import_panel.setEnabled(
+            True
+        )
+
+    def _close_auto_detection_progress(
+        self,
+    ):
+        """Close auto-upload feedback and restore import controls."""
+        if getattr(
+            self,
+            "auto_detection_progress",
+            None,
+        ) is not None:
+            self.auto_detection_progress.close()
+            self.auto_detection_progress.deleteLater()
+            self.auto_detection_progress = None
+
+        self.import_panel.setEnabled(
+            True
+        )
+
+
+    def _on_auto_detection_failed(
+        self,
+        message: str,
+    ):
+        """Display auto-upload failure and restore the import panel."""
+        self._close_auto_detection_progress()
+
+        show_error_dialog(
+            self,
+            "File detection failed",
+            message,
+        )
+    
+    def start_auto_detection(
+        self,
+        folder_path: str,
+    ):
         """Start content-based detection for a selected folder."""
-        self._detection_thread = QThread(self)
-        self._detection_worker = FileDetectionWorker(folder_path)
-        self._detection_worker.moveToThread(self._detection_thread)
-        self._detection_thread.started.connect(self._detection_worker.run)
-        self._detection_worker.completed.connect(self.on_auto_detection_completed)
-        self._detection_worker.failed.connect(lambda message: show_error_dialog(self, "File detection failed", message))
-        self._detection_worker.completed.connect(self._detection_thread.quit)
-        self._detection_worker.failed.connect(self._detection_thread.quit)
-        self._detection_thread.finished.connect(self._detection_worker.deleteLater)
-        self._detection_thread.finished.connect(self._detection_thread.deleteLater)
-        self._threads.append(self._detection_thread)
+        self.import_panel.setEnabled(
+            False
+        )
+
+        self.auto_detection_progress = QProgressDialog(
+            "Uploading data from folder...",
+            "",
+            0,
+            0,
+            self,
+        )
+
+        self.auto_detection_progress.setWindowTitle(
+            "Auto Upload"
+        )
+
+        self.auto_detection_progress.setWindowModality(
+            Qt.WindowModality.WindowModal
+        )
+
+        self.auto_detection_progress.setCancelButton(
+            None
+        )
+
+        self.auto_detection_progress.setMinimumDuration(
+            0
+        )
+
+        self.auto_detection_progress.setAutoClose(
+            False
+        )
+
+        self.auto_detection_progress.setAutoReset(
+            False
+        )
+
+        self.auto_detection_progress.show()
+
+        self._detection_thread = QThread(
+            self
+        )
+
+        self._detection_worker = FileDetectionWorker(
+            folder_path
+        )
+
+        self._detection_worker.moveToThread(
+            self._detection_thread
+        )
+
+        self._detection_thread.started.connect(
+            self._detection_worker.run
+        )
+
+        self._detection_worker.completed.connect(
+            self.on_auto_detection_completed
+        )
+
+        self._detection_worker.completed.connect(
+            self._close_auto_detection_progress
+        )
+
+        self._detection_worker.failed.connect(
+            self._on_auto_detection_failed
+        )
+
+        self._detection_worker.completed.connect(
+            self._detection_thread.quit
+        )
+
+        self._detection_worker.failed.connect(
+            self._detection_thread.quit
+        )
+
+        self._detection_thread.finished.connect(
+            self._detection_worker.deleteLater
+        )
+
+        self._detection_thread.finished.connect(
+            self._detection_thread.deleteLater
+        )
+
+        self._threads.append(
+            self._detection_thread
+        )
+
         self._detection_thread.start()
 
     def on_auto_detection_completed(self, result):
@@ -100,12 +229,30 @@ class MainWindow(QMainWindow):
         if metadata is not None:
             self.preview_panel.show_header_information(metadata)
             self.preview_panel.show_representative_grid(metadata)
+    
+    def _on_data_loading_failed(
+        self,
+        message: str,
+    ):
+        """Handle background dataset-loading failure."""
+        self._close_generation_progress()
+
+        show_error_dialog(
+            self,
+            "Data loading failed",
+            message,
+        )
 
     def on_generate_heatmap_clicked(self):
         """Load the complete dataset and start fitting all spectra."""
         paths = self.import_panel.file_paths
         if not all(paths.values()):
             return
+
+        self.import_panel.setEnabled(
+            False
+        )
+
         self.progress_dialog = QProgressDialog("Preparing fit...", "Cancel", 0, 100, self)
         self.progress_dialog.setWindowTitle("Generating heat map")
         self.progress_dialog.setAutoClose(False)
@@ -115,13 +262,27 @@ class MainWindow(QMainWindow):
         self._load_worker.moveToThread(self._load_thread)
         self._load_thread.started.connect(self._load_worker.run)
         self._load_worker.completed.connect(self._start_fitting)
-        self._load_worker.failed.connect(lambda message: show_error_dialog(self, "Data loading failed", message))
+        self._load_worker.failed.connect(
+            self._on_data_loading_failed
+        )
         self._load_worker.completed.connect(self._load_thread.quit)
         self._load_worker.failed.connect(self._load_thread.quit)
         self._load_thread.finished.connect(self._load_worker.deleteLater)
         self._load_thread.finished.connect(self._load_thread.deleteLater)
         self._threads.append(self._load_thread)
         self._load_thread.start()
+    def _on_fitting_failed(
+        self,
+        message: str,
+    ):
+        """Handle background fitting failure."""
+        self._close_generation_progress()
+
+        show_error_dialog(
+            self,
+            "Fitting failed",
+            message,
+        )
 
     def _start_fitting(self, dataset):
         self.current_dataset = dataset
@@ -148,7 +309,9 @@ class MainWindow(QMainWindow):
         self._fit_worker.progress_changed.connect(self.on_fit_progress_changed)
         self._fit_worker.status_changed.connect(self.progress_dialog.setLabelText)
         self._fit_worker.completed.connect(self.on_fit_completed)
-        self._fit_worker.failed.connect(lambda message: show_error_dialog(self, "Fitting failed", message))
+        self._fit_worker.failed.connect(
+            self._on_fitting_failed
+        )
         self._fit_worker.cancelled.connect(self.on_fit_cancelled)
         self._fit_worker.completed.connect(self._fit_thread.quit)
         self._fit_worker.failed.connect(self._fit_thread.quit)
@@ -167,7 +330,7 @@ class MainWindow(QMainWindow):
 
     def on_fit_completed(self, fit_result_map):
         """Create ApplicationDataset and open Window 2."""
-        self.progress_dialog.close()
+        self._close_generation_progress()
 
         valid_count = int(
             np.count_nonzero(
@@ -199,6 +362,7 @@ class MainWindow(QMainWindow):
             "minimum_peak_prominence_ratio": 0.05,
             "minimum_peak_width_points": 1.5,
             "minimum_local_fit_points": 9,
+            "store_fitted_curves": False,
         }
 
         dataset = ApplicationDataset(
@@ -213,5 +377,6 @@ class MainWindow(QMainWindow):
 
     def on_fit_cancelled(self):
         """Restore Window 1 after fitting cancellation."""
-        self.progress_dialog.close()
+        self._close_generation_progress()
+
         self.import_panel.update_generate_button_state()
