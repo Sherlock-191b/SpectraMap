@@ -590,8 +590,10 @@ class OneDControls(QWidget):
             "Show grid"
         )
 
+        self.settings.grid_visible = False
+
         self.grid_check.setChecked(
-            self.settings.grid_visible
+            False
         )
 
         self.legend_check = QCheckBox(

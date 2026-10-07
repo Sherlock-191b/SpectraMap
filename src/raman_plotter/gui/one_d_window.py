@@ -838,11 +838,13 @@ class OneDWindow(QMainWindow):
         )
 
         self.canvas.set_analysis_state(
-            state
+            state,
+            redraw=False,
         )
 
         self.canvas.set_plot_settings(
-            self.controls.get_plot_settings()
+            self.controls.get_plot_settings(),
+            redraw=True,
         )
 
         if fit_to_data:

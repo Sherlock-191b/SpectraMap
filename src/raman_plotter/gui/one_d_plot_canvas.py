@@ -135,8 +135,7 @@ class OneDPlotCanvas(FigureCanvasQTAgg):
         )
 
         self.axes.grid(
-            True,
-            alpha=0.25,
+            False
         )
 
         self._initial_limits = None
@@ -167,23 +166,27 @@ class OneDPlotCanvas(FigureCanvasQTAgg):
     def set_analysis_state(
         self,
         state: OneDAnalysisState | None,
+        redraw: bool = True,
     ):
-        """Store analysis state and redraw the canvas."""
+        """Store analysis state and optionally redraw the canvas."""
         self.analysis_state = state
 
         if state is not None:
             self.dataset = state.dataset
 
-        self.render()
+        if redraw:
+            self.render()
 
     def set_plot_settings(
         self,
         settings: OneDPlotSettings,
+        redraw: bool = True,
     ):
-        """Store live plot settings and redraw the canvas."""
+        """Store plot settings and optionally redraw the canvas."""
         self.plot_settings = settings
 
-        self.render()
+        if redraw:
+            self.render()
 
     def render(self):
         """Redraw all currently enabled 1D data layers."""
@@ -891,10 +894,16 @@ class OneDPlotCanvas(FigureCanvasQTAgg):
             y_label
         )
 
-        self.axes.grid(
-            self.plot_settings.grid_visible,
-            alpha=0.25,
-        )
+        if self.plot_settings.grid_visible:
+            self.axes.grid(
+                True,
+                alpha=0.25,
+            )
+
+        else:
+            self.axes.grid(
+                False
+            )
 
         handles, labels = (
             self.axes.get_legend_handles_labels()

@@ -1,4 +1,7 @@
+import math
 from dataclasses import dataclass
+
+from matplotlib.colors import is_color_like
 
 
 VALID_PLOT_TYPES = {
@@ -25,7 +28,7 @@ class OneDPlotSettings:
     marker_color: str = "black"
     marker_size: float = 4.0
 
-    grid_visible: bool = True
+    grid_visible: bool = False
     legend_visible: bool = True
 
     raw_visible: bool = True
@@ -58,6 +61,20 @@ class OneDPlotSettings:
         self.marker_size = float(
             self.marker_size
         )
+
+        if not math.isfinite(
+            self.line_width
+        ):
+            raise ValueError(
+                "Line width must be finite"
+            )
+
+        if not math.isfinite(
+            self.marker_size
+        ):
+            raise ValueError(
+                "Marker size must be finite"
+            )
 
         if self.line_width <= 0:
             raise ValueError(
@@ -95,7 +112,7 @@ def validate_plot_type(
 def validate_color(
     color: str,
 ) -> str:
-    """Validate a non-empty Matplotlib-compatible color string."""
+    """Validate and return a Matplotlib-compatible color string."""
     value = str(
         color
     ).strip()
@@ -103,6 +120,13 @@ def validate_color(
     if not value:
         raise ValueError(
             "Color cannot be empty"
+        )
+
+    if not is_color_like(
+        value
+    ):
+        raise ValueError(
+            f"Invalid Matplotlib color: {value}"
         )
 
     return value
