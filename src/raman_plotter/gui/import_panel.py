@@ -1,65 +1,353 @@
+from __future__ import annotations
 
 from pathlib import Path
-from PySide6.QtCore import Signal
+
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QComboBox, QFileDialog, QFormLayout, QGroupBox, QLabel, QPushButton,
-    QVBoxLayout, QWidget,
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QFileDialog,
+    QFormLayout,
+    QGroupBox,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QSlider,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
 from ..core.constants import FITTING_MODELS
 
 
 class ImportPanel(QWidget):
-    """Create Window 1's import, validation, and fitting controls."""
+    """Create the ordered Window 1 workflow controls."""
 
     auto_detection_requested = Signal(str)
     files_changed = Signal()
     generate_requested = Signal()
 
+    representative_mode_changed = Signal(str)
+
+    roi_show_requested = Signal(float, float)
+    roi_undo_requested = Signal()
+    roi_values_changed = Signal(float, float)
+
+    peak_detection_requested = Signal(dict)
+    peak_clear_requested = Signal()
+    peak_remove_requested = Signal(int)
+    peak_manual_add_requested = Signal()
+    peak_approval_changed = Signal(int, bool)
+
+    calibration_method_changed = Signal(str)
+    known_reference_changed = Signal(int)
+    known_reference_value_changed = Signal(float)
+    calibration_apply_requested = Signal()
+    calibration_clear_requested = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.file_paths = {"header": None, "x": None, "y": None}
+
+        self.file_paths = {
+            "header": None,
+            "x": None,
+            "y": None,
+        }
+
         self.file_status_labels = {}
-        self.validation_label = QLabel("No dataset selected")
-        self.validation_label.setWordWrap(True)
-        self.generate_button = QPushButton("Generate heat map")
-        self.generate_button.setEnabled(False)
-        self._create_ui()
 
-    def _create_ui(self):
-        layout = QVBoxLayout(self)
-        import_group = QGroupBox("Import")
-        import_layout = QVBoxLayout(import_group)
-        auto_button = QPushButton("Auto-detect from folder")
-        manual_button = QPushButton("Import files manually")
-        auto_button.clicked.connect(self.start_auto_detection)
-        manual_button.clicked.connect(self.start_manual_import)
-        import_layout.addWidget(auto_button)
-        import_layout.addWidget(manual_button)
-        self.file_rows_layout = QFormLayout()
-        self._create_file_row("header", "Header file")
-        self._create_file_row("x", "X-axis file")
-        self._create_file_row("y", "Y-data file")
-        import_layout.addLayout(self.file_rows_layout)
-        layout.addWidget(import_group)
-        validation_group = QGroupBox("Dataset validation")
-        validation_layout = QVBoxLayout(validation_group)
-        validation_layout.addWidget(self.validation_label)
-        layout.addWidget(validation_group)
-        fitting_group = QGroupBox("Fitting model")
-        fitting_layout = QFormLayout(fitting_group)
+        self.validation_label = QLabel(
+            "No dataset selected"
+        )
+        self.validation_label.setWordWrap(
+            True
+        )
+
+        self.header_information_label = QLabel(
+            "No dataset loaded"
+        )
+        self.header_information_label.setWordWrap(
+            True
+        )
+
+        self._validation_is_valid = False
+
+        # --------------------------------------------------
+        # Representative spectrum
+        # --------------------------------------------------
+
+        self.representative_mode_combo = QComboBox()
+
+        self.representative_mode_combo.addItems(
+            [
+                "Mean spectrum",
+                "Median spectrum",
+                "Selected pixel",
+            ]
+        )
+
+        self.representative_mode_combo.setCurrentText(
+            "Median spectrum"
+        )
+
+        self.representative_mode_combo.currentTextChanged.connect(
+            self._representative_mode_changed
+        )
+
+        # --------------------------------------------------
+        # ROI controls
+        # --------------------------------------------------
+
+        self.roi_start_spin = QDoubleSpinBox()
+        self.roi_end_spin = QDoubleSpinBox()
+
+        for spin_box in (
+            self.roi_start_spin,
+            self.roi_end_spin,
+        ):
+            spin_box.setDecimals(
+                6
+            )
+
+            spin_box.setRange(
+                -1_000_000_000.0,
+                1_000_000_000.0,
+            )
+
+            spin_box.setEnabled(
+                False
+            )
+
+        self.roi_show_button = QPushButton(
+            "Show ROI"
+        )
+        self.roi_show_button.setEnabled(
+            False
+        )
+
+        self.roi_undo_button = QPushButton(
+            "Undo ROI"
+        )
+        self.roi_undo_button.setEnabled(
+            False
+        )
+
+        self.roi_start_spin.valueChanged.connect(
+            self._roi_values_changed
+        )
+
+        self.roi_end_spin.valueChanged.connect(
+            self._roi_values_changed
+        )
+
+        self.roi_show_button.clicked.connect(
+            self._request_show_roi
+        )
+
+        self.roi_undo_button.clicked.connect(
+            self.roi_undo_requested.emit
+        )
+
+        # --------------------------------------------------
+        # Peak detection controls
+        # --------------------------------------------------
+
+        self.peak_prominence_slider = QSlider(
+            Qt.Orientation.Horizontal
+        )
+        self.peak_prominence_slider.setRange(
+            0,
+            1000
+        )
+        self.peak_prominence_slider.setValue(
+            0
+        )
+        self.peak_prominence_slider.setEnabled(
+            False
+        )
+
+        self.peak_distance_slider = QSlider(
+            Qt.Orientation.Horizontal
+        )
+        self.peak_distance_slider.setRange(
+            1,
+            200
+        )
+        self.peak_distance_slider.setValue(
+            1
+        )
+        self.peak_distance_slider.setEnabled(
+            False
+        )
+
+        self.peak_width_slider = QSlider(
+            Qt.Orientation.Horizontal
+        )
+        self.peak_width_slider.setRange(
+            1,
+            100
+        )
+        self.peak_width_slider.setValue(
+            1
+        )
+        self.peak_width_slider.setEnabled(
+            False
+        )
+
+        self.detect_peaks_button = QPushButton(
+            "Detect peaks"
+        )
+        self.detect_peaks_button.setEnabled(
+            False
+        )
+
+        self.clear_peaks_button = QPushButton(
+            "Clear peaks"
+        )
+        self.clear_peaks_button.setEnabled(
+            False
+        )
+
+        self.peak_table = QTableWidget(
+            0,
+            5
+        )
+
+        self.peak_table.setHorizontalHeaderLabels(
+            [
+                "Keep",
+                "Peak",
+                "Position",
+                "Intensity",
+                "Remove",
+            ]
+        )
+
+        self.peak_table.setMinimumHeight(
+            120
+        )
+
+        self.peak_table.setMaximumHeight(
+            240
+        )
+
+        self.peak_table.setEditTriggers(
+            QTableWidget.EditTrigger.NoEditTriggers
+        )
+
+        self.peak_table.setSelectionBehavior(
+            QTableWidget.SelectionBehavior.SelectRows
+        )
+
+        self.peak_table.setAlternatingRowColors(
+            True
+        )
+
+        self.add_peak_button = QPushButton(
+            "Add peak manually"
+        )
+        self.add_peak_button.setEnabled(
+            False
+        )
+
+        self.detect_peaks_button.clicked.connect(
+            self._request_peak_detection
+        )
+
+        self.clear_peaks_button.clicked.connect(
+            self.peak_clear_requested.emit
+        )
+
+        self.add_peak_button.clicked.connect(
+            self.peak_manual_add_requested.emit
+        )
+
+        # --------------------------------------------------
+        # Calibration controls
+        # --------------------------------------------------
+
+        self.calibration_method_combo = QComboBox()
+
+        self.calibration_method_combo.addItems(
+            [
+                "None / Raw relative axis",
+                "Rayleigh zero-reference",
+                "Known reference peak",
+            ]
+        )
+
+        self.calibration_method_combo.setEnabled(
+            False
+        )
+
+        self.reference_peak_combo = QComboBox()
+        self.reference_peak_combo.setEnabled(
+            False
+        )
+
+        self.known_reference_value = QDoubleSpinBox()
+        self.known_reference_value.setDecimals(
+            6
+        )
+        self.known_reference_value.setRange(
+            -1_000_000_000.0,
+            1_000_000_000.0,
+        )
+        self.known_reference_value.setEnabled(
+            False
+        )
+
+        self.calibration_apply_button = QPushButton(
+            "Apply calibration"
+        )
+        self.calibration_apply_button.setEnabled(
+            False
+        )
+
+        self.calibration_clear_button = QPushButton(
+            "Clear calibration"
+        )
+        self.calibration_clear_button.setEnabled(
+            False
+        )
+
+        self.calibration_method_combo.currentTextChanged.connect(
+            self._calibration_method_changed
+        )
+
+        self.reference_peak_combo.currentIndexChanged.connect(
+            self._reference_peak_changed
+        )
+
+        self.known_reference_value.valueChanged.connect(
+            self._known_reference_value_changed
+        )
+
+        self.calibration_apply_button.clicked.connect(
+            self.calibration_apply_requested.emit
+        )
+
+        self.calibration_clear_button.clicked.connect(
+            self.calibration_clear_requested.emit
+        )
+
+        # --------------------------------------------------
+        # Peak model and baseline
+        # --------------------------------------------------
+
         self.model_combo = QComboBox()
-
         self.model_combo.addItems(
             FITTING_MODELS
         )
-
         self.model_combo.currentTextChanged.connect(
             self.update_generate_button_state
         )
 
         self.baseline_combo = QComboBox()
-
         self.baseline_combo.addItems(
             [
                 "Constant",
@@ -67,9 +355,395 @@ class ImportPanel(QWidget):
                 "Polynomial degree 2",
             ]
         )
-
         self.baseline_combo.setCurrentText(
             "Constant"
+        )
+        self.baseline_combo.currentTextChanged.connect(
+            self.update_generate_button_state
+        )
+
+        # --------------------------------------------------
+        # Heatmap generation
+        # --------------------------------------------------
+
+        self.generate_button = QPushButton(
+            "Generate heat map"
+        )
+        self.generate_button.setEnabled(
+            False
+        )
+
+        self.generate_button.clicked.connect(
+            self.generate_requested.emit
+        )
+
+        # --------------------------------------------------
+        # Build interface
+        # --------------------------------------------------
+
+        self.workflow_status_label = QLabel(
+            "Import data to begin."
+        )
+        self.workflow_status_label.setWordWrap(
+            True
+        )
+        self._create_ui()
+
+    def _create_ui(self):
+        """Create the ordered scrollable workflow."""
+        content = QWidget()
+
+        content_layout = QVBoxLayout(
+            content
+        )
+        content_layout.setContentsMargins(
+            6,
+            6,
+            6,
+            6,
+        )
+        content_layout.setSpacing(
+            8
+        )
+
+        self._create_import_group(
+            content_layout
+        )
+
+        self._create_validation_group(
+            content_layout
+        )
+
+        self._create_representative_group(
+            content_layout
+        )
+
+        self._create_roi_group(
+            content_layout
+        )
+
+        self._create_peak_detection_group(
+            content_layout
+        )
+
+        self._create_calibration_group(
+            content_layout
+        )
+
+        self._create_fitting_group(
+            content_layout
+        )
+
+        self._create_generate_group(
+            content_layout
+        )
+
+        content_layout.addStretch()
+
+        scroll_area = QScrollArea(
+            self
+        )
+        scroll_area.setWidgetResizable(
+            True
+        )
+        scroll_area.setWidget(
+            content
+        )
+        scroll_area.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        scroll_area.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+
+        outer_layout = QVBoxLayout(
+            self
+        )
+        outer_layout.setContentsMargins(
+            0,
+            0,
+            0,
+            0,
+        )
+        outer_layout.addWidget(
+            scroll_area
+        )
+
+        self.setSizePolicy(
+            QSizePolicy.Policy.Preferred,
+            QSizePolicy.Policy.Expanding,
+        )
+
+    def _create_import_group(
+        self,
+        parent_layout,
+    ):
+        """Create file-import controls."""
+        import_group = QGroupBox(
+            "1. Import"
+        )
+
+        import_layout = QVBoxLayout(
+            import_group
+        )
+
+        auto_button = QPushButton(
+            "Auto-detect from folder"
+        )
+
+        manual_button = QPushButton(
+            "Import files manually"
+        )
+
+        auto_button.clicked.connect(
+            self.start_auto_detection
+        )
+
+        manual_button.clicked.connect(
+            self.start_manual_import
+        )
+
+        import_layout.addWidget(
+            auto_button
+        )
+
+        import_layout.addWidget(
+            manual_button
+        )
+
+        self.file_rows_layout = QFormLayout()
+
+        self._create_file_row(
+            "header",
+            "Header file",
+        )
+
+        self._create_file_row(
+            "x",
+            "X-axis file",
+        )
+
+        self._create_file_row(
+            "y",
+            "Y-data file",
+        )
+
+        import_layout.addLayout(
+            self.file_rows_layout
+        )
+
+        parent_layout.addWidget(
+            import_group
+        )
+
+    def _create_validation_group(
+        self,
+        parent_layout,
+    ):
+        """Create validation and header-information controls."""
+        validation_group = QGroupBox(
+            "2. Dataset validation"
+        )
+
+        validation_layout = QVBoxLayout(
+            validation_group
+        )
+
+        validation_layout.addWidget(
+            self.validation_label
+        )
+
+        header_title = QLabel(
+            "<b>Header information</b>"
+        )
+
+        validation_layout.addWidget(
+            header_title
+        )
+
+        validation_layout.addWidget(
+            self.header_information_label
+        )
+
+        validation_layout.addWidget(
+            self.workflow_status_label
+        )
+
+        parent_layout.addWidget(
+            validation_group
+        )
+
+    def _create_representative_group(
+        self,
+        parent_layout,
+    ):
+        """Create representative-spectrum controls."""
+        representative_group = QGroupBox(
+            "3. Representative spectrum"
+        )
+
+        representative_layout = QFormLayout(
+            representative_group
+        )
+
+        representative_layout.addRow(
+            "Source:",
+            self.representative_mode_combo,
+        )
+
+        help_label = QLabel(
+            "Choose Mean, Median, or Selected pixel. "
+            "The preview updates automatically."
+        )
+        help_label.setWordWrap(
+            True
+        )
+
+        representative_layout.addRow(
+            help_label
+        )
+
+        parent_layout.addWidget(
+            representative_group
+        )
+
+    def _create_roi_group(
+        self,
+        parent_layout,
+    ):
+        """Create ROI fields and actions."""
+        roi_group = QGroupBox(
+            "4. ROI selection"
+        )
+
+        roi_layout = QFormLayout(
+            roi_group
+        )
+
+        roi_layout.addRow(
+            "Start:",
+            self.roi_start_spin,
+        )
+
+        roi_layout.addRow(
+            "End:",
+            self.roi_end_spin,
+        )
+
+        roi_layout.addRow(
+            self.roi_show_button,
+            self.roi_undo_button,
+        )
+
+        parent_layout.addWidget(
+            roi_group
+        )
+
+    def _create_peak_detection_group(
+        self,
+        parent_layout,
+    ):
+        """Create editable peak-detection controls."""
+        peak_group = QGroupBox(
+            "5. Peak detection"
+        )
+
+        peak_layout = QVBoxLayout(
+            peak_group
+        )
+
+        settings_layout = QFormLayout()
+
+        settings_layout.addRow(
+            "Prominence:",
+            self.peak_prominence_slider,
+        )
+
+        settings_layout.addRow(
+            "Distance:",
+            self.peak_distance_slider,
+        )
+
+        settings_layout.addRow(
+            "Width:",
+            self.peak_width_slider,
+        )
+
+        peak_layout.addLayout(
+            settings_layout
+        )
+
+        peak_layout.addWidget(
+            self.detect_peaks_button
+        )
+
+        peak_layout.addWidget(
+            self.peak_table
+        )
+
+        peak_layout.addWidget(
+            self.add_peak_button
+        )
+
+        peak_layout.addWidget(
+            self.clear_peaks_button
+        )
+
+        parent_layout.addWidget(
+            peak_group
+        )
+
+    def _create_calibration_group(
+        self,
+        parent_layout,
+    ):
+        """Create calibration controls below peak detection."""
+        calibration_group = QGroupBox(
+            "6. Calibration"
+        )
+
+        calibration_layout = QFormLayout(
+            calibration_group
+        )
+
+        calibration_layout.addRow(
+            "Method:",
+            self.calibration_method_combo,
+        )
+
+        calibration_layout.addRow(
+            "Reference peak:",
+            self.reference_peak_combo,
+        )
+
+        calibration_layout.addRow(
+            "Known position:",
+            self.known_reference_value,
+        )
+
+        calibration_layout.addRow(
+            self.calibration_apply_button,
+        )
+
+        calibration_layout.addRow(
+            self.calibration_clear_button,
+        )
+
+        parent_layout.addWidget(
+            calibration_group
+        )
+
+    def _create_fitting_group(
+        self,
+        parent_layout,
+    ):
+        """Create peak-model and baseline controls."""
+        fitting_group = QGroupBox(
+            "7. Peak model and baseline"
+        )
+
+        fitting_layout = QFormLayout(
+            fitting_group
         )
 
         fitting_layout.addRow(
@@ -81,88 +755,815 @@ class ImportPanel(QWidget):
             "Baseline:",
             self.baseline_combo,
         )
-        layout.addWidget(fitting_group)
-        self.generate_button.clicked.connect(self.generate_requested.emit)
-        layout.addWidget(self.generate_button)
-        layout.addStretch()
 
-    def _create_file_row(self, role: str, label: str):
-        button = QPushButton("Choose...")
-        status = QLabel("Not selected")
-        button.clicked.connect(lambda: self._choose_file(role))
+        parent_layout.addWidget(
+            fitting_group
+        )
+
+    def _create_generate_group(
+        self,
+        parent_layout,
+    ):
+        """Create heatmap-generation controls."""
+        generate_group = QGroupBox(
+            "8. Generate heatmap"
+        )
+
+        generate_layout = QVBoxLayout(
+            generate_group
+        )
+
+        generate_layout.addWidget(
+            self.generate_button
+        )
+
+        parent_layout.addWidget(
+            generate_group
+        )
+
+    def _create_file_row(
+        self,
+        role: str,
+        label: str,
+    ):
+        """Create one file-selection row."""
+        button = QPushButton(
+            "Choose..."
+        )
+
+        status = QLabel(
+            "Not selected"
+        )
+        status.setWordWrap(
+            True
+        )
+
+        button.clicked.connect(
+            lambda: self._choose_file(role)
+        )
+
         container = QWidget()
-        row_layout = QVBoxLayout(container)
-        row_layout.setContentsMargins(0, 0, 0, 0)
-        row_layout.addWidget(button)
-        row_layout.addWidget(status)
-        self.file_rows_layout.addRow(label, container)
+
+        row_layout = QVBoxLayout(
+            container
+        )
+        row_layout.setContentsMargins(
+            0,
+            0,
+            0,
+            0,
+        )
+        row_layout.setSpacing(
+            2
+        )
+
+        row_layout.addWidget(
+            button
+        )
+
+        row_layout.addWidget(
+            status
+        )
+
+        self.file_rows_layout.addRow(
+            label,
+            container
+        )
+
         self.file_status_labels[role] = status
+
+    def _representative_mode_changed(
+        self,
+        text: str,
+    ):
+        """Emit the internal representative-spectrum mode."""
+        mode = {
+            "Mean spectrum": "mean",
+            "Median spectrum": "median",
+            "Selected pixel": "selected_pixel",
+        }.get(
+            text,
+            "median",
+        )
+
+        self.representative_mode_changed.emit(
+            mode
+        )
+
+    def _roi_values_changed(
+        self,
+        *_,
+    ):
+        """Emit changed numeric ROI limits."""
+        if not (
+            self.roi_start_spin.isEnabled()
+            and self.roi_end_spin.isEnabled()
+        ):
+            return
+
+        start = self.roi_start_spin.value()
+        end = self.roi_end_spin.value()
+
+        if start > end:
+            start, end = end, start
+
+        self.roi_values_changed.emit(
+            start,
+            end,
+        )
+
+    def _request_show_roi(self):
+        """Emit the current ROI for application."""
+        start = self.roi_start_spin.value()
+        end = self.roi_end_spin.value()
+
+        if start > end:
+            start, end = end, start
+
+        self.roi_show_requested.emit(
+            start,
+            end,
+        )
+
+    def set_roi_limits(
+        self,
+        start: float,
+        end: float,
+    ):
+        """Set ROI fields and enable ROI controls."""
+        start = float(start)
+        end = float(end)
+
+        start_blocked = (
+            self.roi_start_spin.blockSignals(
+                True
+            )
+        )
+
+        end_blocked = (
+            self.roi_end_spin.blockSignals(
+                True
+            )
+        )
+
+        self.roi_start_spin.setValue(
+            start
+        )
+
+        self.roi_end_spin.setValue(
+            end
+        )
+
+        self.roi_start_spin.blockSignals(
+            start_blocked
+        )
+
+        self.roi_end_spin.blockSignals(
+            end_blocked
+        )
+
+        self.roi_start_spin.setEnabled(
+            True
+        )
+
+        self.roi_end_spin.setEnabled(
+            True
+        )
+
+        self.roi_show_button.setEnabled(
+            True
+        )
+
+        self.roi_undo_button.setEnabled(
+            True
+        )
+
+    def enable_roi_controls(
+        self,
+        x_min: float,
+        x_max: float,
+    ):
+        """Enable ROI controls using the full spectral range."""
+        x_min = float(x_min)
+        x_max = float(x_max)
+
+        if x_min > x_max:
+            x_min, x_max = x_max, x_min
+
+        self.roi_start_spin.setRange(
+            x_min,
+            x_max,
+        )
+
+        self.roi_end_spin.setRange(
+            x_min,
+            x_max,
+        )
+
+        self.set_roi_limits(
+            x_min,
+            x_max,
+        )
+
+    def disable_roi_controls(self):
+        """Disable ROI controls."""
+        self.roi_start_spin.setEnabled(
+            False
+        )
+
+        self.roi_end_spin.setEnabled(
+            False
+        )
+
+        self.roi_show_button.setEnabled(
+            False
+        )
+
+        self.roi_undo_button.setEnabled(
+            False
+        )
+
+    def enable_peak_detection(
+        self,
+        enabled: bool,
+    ):
+        """Enable or disable peak-detection controls."""
+        enabled = bool(
+            enabled
+        )
+
+        self.peak_prominence_slider.setEnabled(
+            enabled
+        )
+
+        self.peak_distance_slider.setEnabled(
+            enabled
+        )
+
+        self.peak_width_slider.setEnabled(
+            enabled
+        )
+
+        self.detect_peaks_button.setEnabled(
+            enabled
+        )
+
+        if not enabled:
+            self.add_peak_button.setEnabled(
+                False
+            )
+
+    def _request_peak_detection(self):
+        """Emit current peak-detection settings."""
+        settings = {
+            "prominence_fraction": (
+                self.peak_prominence_slider.value()
+                / 1000.0
+            ),
+            "minimum_distance_points": (
+                self.peak_distance_slider.value()
+            ),
+            "minimum_width_points": (
+                self.peak_width_slider.value()
+            ),
+        }
+
+        self.peak_detection_requested.emit(
+            settings
+        )
+
+    def set_detected_peaks(
+        self,
+        peaks,
+    ):
+        """Display editable detected peak candidates."""
+        self.peak_table.setRowCount(
+            0
+        )
+
+        if not peaks:
+            self.add_peak_button.setEnabled(
+                False
+            )
+
+            self.clear_peaks_button.setEnabled(
+                False
+            )
+
+            return
+
+        self.peak_table.setRowCount(
+            len(peaks)
+        )
+
+        for row, peak in enumerate(
+            peaks
+        ):
+            keep_checkbox = QCheckBox()
+
+            keep_checkbox.setChecked(
+                bool(peak.approved)
+            )
+
+            keep_checkbox.stateChanged.connect(
+                lambda state,
+                peak_id=peak.peak_id:
+                    self._peak_approval_changed(
+                        peak_id,
+                        state,
+                    )
+            )
+
+            self.peak_table.setCellWidget(
+                row,
+                0,
+                keep_checkbox,
+            )
+
+            self.peak_table.setItem(
+                row,
+                1,
+                QTableWidgetItem(
+                    f"Peak {peak.peak_id}"
+                ),
+            )
+
+            self.peak_table.setItem(
+                row,
+                2,
+                QTableWidgetItem(
+                    f"{peak.x_position:.6g}"
+                ),
+            )
+
+            self.peak_table.setItem(
+                row,
+                3,
+                QTableWidgetItem(
+                    f"{peak.y_position:.6g}"
+                ),
+            )
+
+            remove_button = QPushButton(
+                "Remove"
+            )
+
+            remove_button.clicked.connect(
+                lambda checked=False,
+                peak_id=peak.peak_id:
+                    self.peak_remove_requested.emit(
+                        peak_id
+                    )
+            )
+
+            self.peak_table.setCellWidget(
+                row,
+                4,
+                remove_button,
+            )
+
+        self.peak_table.resizeColumnsToContents()
+
+        self.add_peak_button.setEnabled(
+            True
+        )
+
+        self.clear_peaks_button.setEnabled(
+            True
+        )
+
+    def _peak_approval_changed(
+        self,
+        peak_id: int,
+        state: int,
+    ):
+        """Emit a peak approval change."""
+        approved = bool(
+            state == Qt.CheckState.Checked.value
+        )
+
+        self.peak_approval_changed.emit(
+            peak_id,
+            approved,
+        )
+
+    def enable_calibration_controls(
+        self,
+        enabled: bool,
+    ):
+        """Enable or disable calibration controls."""
+        enabled = bool(
+            enabled
+        )
+
+        self.calibration_method_combo.setEnabled(
+            enabled
+        )
+
+        self.calibration_apply_button.setEnabled(
+            enabled
+        )
+
+        self.calibration_clear_button.setEnabled(
+            enabled
+        )
+
+        if not enabled:
+            self.reference_peak_combo.setEnabled(
+                False
+            )
+
+            self.known_reference_value.setEnabled(
+                False
+            )
+
+    def set_reference_peak_candidates(
+        self,
+        peaks,
+    ):
+        """Populate the known-reference peak dropdown."""
+        self.reference_peak_combo.blockSignals(
+            True
+        )
+
+        self.reference_peak_combo.clear()
+
+        approved_peaks = [
+            peak
+            for peak in peaks
+            if peak.approved
+        ]
+
+        for peak in approved_peaks:
+            self.reference_peak_combo.addItem(
+                (
+                    f"Peak {peak.peak_id} "
+                    f"({peak.x_position:.6g})"
+                ),
+                peak.peak_id,
+            )
+
+        self.reference_peak_combo.blockSignals(
+            False
+        )
+
+        has_peaks = bool(
+            approved_peaks
+        )
+
+        known_reference = (
+            self.calibration_method_combo.currentText()
+            == "Known reference peak"
+        )
+
+        self.reference_peak_combo.setEnabled(
+            has_peaks and known_reference
+        )
+
+        self.known_reference_value.setEnabled(
+            has_peaks and known_reference
+        )
+
+    def _calibration_method_changed(
+        self,
+        method: str,
+    ):
+        """Update controls for the selected calibration method."""
+        known_reference = (
+            method == "Known reference peak"
+        )
+
+        has_reference_peaks = (
+            self.reference_peak_combo.count() > 0
+        )
+
+        self.reference_peak_combo.setEnabled(
+            known_reference
+            and has_reference_peaks
+        )
+
+        self.known_reference_value.setEnabled(
+            known_reference
+            and has_reference_peaks
+        )
+
+        self.calibration_method_changed.emit(
+            method
+        )
+
+    def _reference_peak_changed(
+        self,
+        index: int,
+    ):
+        """Emit the selected reference candidate ID."""
+        if index < 0:
+            return
+
+        peak_id = (
+            self.reference_peak_combo.itemData(
+                index
+            )
+        )
+
+        if peak_id is None:
+            return
+
+        self.known_reference_changed.emit(
+            int(peak_id)
+        )
+
+    def _known_reference_value_changed(
+        self,
+        value: float,
+    ):
+        """Emit the theoretical reference position."""
+        self.known_reference_value_changed.emit(
+            float(value)
+        )
+
+    def get_selected_calibration_method(
+        self,
+    ) -> str:
+        """Return the selected calibration method."""
+        return self.calibration_method_combo.currentText()
+
+    def get_selected_reference_peak_id(
+        self,
+    ) -> int | None:
+        """Return the selected reference peak ID."""
+        index = (
+            self.reference_peak_combo.currentIndex()
+        )
+
+        if index < 0:
+            return None
+
+        value = (
+            self.reference_peak_combo.itemData(
+                index
+            )
+        )
+
+        if value is None:
+            return None
+
+        return int(value)
+
+    def get_known_reference_position(
+        self,
+    ) -> float:
+        """Return the theoretical reference position."""
+        return float(
+            self.known_reference_value.value()
+        )
+
+    def set_selected_pixel_mode(self):
+        """Synchronize selector after a grid-cell click."""
+        self.representative_mode_combo.blockSignals(
+            True
+        )
+
+        self.representative_mode_combo.setCurrentText(
+            "Selected pixel"
+        )
+
+        self.representative_mode_combo.blockSignals(
+            False
+        )
+
+    def set_header_information(
+        self,
+        metadata,
+    ):
+        """Display parsed header metadata."""
+        text = (
+            f"Spatial size: {metadata.size_x} × "
+            f"{metadata.size_y} pixels<br>"
+            f"Spectral points: {metadata.size_graph}<br>"
+            f"Scan width: {metadata.scan_width:g} "
+            f"{metadata.scan_unit}<br>"
+            f"Scan height: {metadata.scan_height:g} "
+            f"{metadata.scan_unit}<br>"
+            f"Scan origin X: {metadata.scan_origin_x:g}<br>"
+            f"Scan origin Y: {metadata.scan_origin_y:g}<br>"
+            f"Scan origin Z: {metadata.scan_origin_z:g}<br>"
+            f"Spectral unit: {metadata.x_axis_unit}<br>"
+            f"Intensity unit: {metadata.data_unit}"
+        )
+
+        self.header_information_label.setText(
+            text
+        )
 
     def start_auto_detection(self):
         """Open a folder dialog and emit the selected folder."""
-        folder = QFileDialog.getExistingDirectory(self, "Select data folder")
+        folder = QFileDialog.getExistingDirectory(
+            self,
+            "Select data folder",
+        )
+
         if folder:
-            self.auto_detection_requested.emit(folder)
+            self.auto_detection_requested.emit(
+                folder
+            )
 
     def start_manual_import(self):
-        """Reset file rows and enable individual file selection."""
-        self.file_paths = {"header": None, "x": None, "y": None}
+        """Reset file rows for manual file selection."""
+        self.file_paths = {
+            "header": None,
+            "x": None,
+            "y": None,
+        }
+
+        self._validation_is_valid = False
+
         for role in self.file_status_labels:
-            self.update_file_status(role, "Not selected", "")
-        self.validation_label.setText("Select header, X-axis, and Y-data files")
+            self.update_file_status(
+                role,
+                "Not selected",
+                "",
+            )
+
+        self.validation_label.setText(
+            "Select header, X-axis, and Y-data files"
+        )
+
+        self.header_information_label.setText(
+            "No dataset loaded"
+        )
+
+        self.disable_roi_controls()
+
+        self.enable_peak_detection(
+            False
+        )
+
+        self.set_detected_peaks(
+            []
+        )
+
+        self.set_reference_peak_candidates(
+            []
+        )
+
+        self.enable_calibration_controls(
+            False
+        )
+
         self.update_generate_button_state()
 
-    def _choose_file(self, role: str):
-        path, _ = QFileDialog.getOpenFileName(self, f"Choose {role} file")
-        if path:
-            self.file_paths[role] = Path(path)
-            self.update_file_status(role, "Reading", str(path))
-            self.files_changed.emit()
+    def _choose_file(
+        self,
+        role: str,
+    ):
+        """Choose one input file."""
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            f"Choose {role} file",
+        )
+
+        if not path:
+            return
+
+        self.file_paths[role] = Path(
+            path
+        )
+
+        self.update_file_status(
+            role,
+            "Reading",
+            str(path),
+        )
+
+        self.files_changed.emit()
 
     def choose_header_file(self):
-        """Open header selection and return the selected path."""
-        self._choose_file("header")
+        """Open the header-file dialog."""
+        self._choose_file(
+            "header"
+        )
+
         return self.file_paths["header"]
 
     def choose_x_file(self):
-        """Open X-axis selection and return the selected path."""
-        self._choose_file("x")
+        """Open the X-axis-file dialog."""
+        self._choose_file(
+            "x"
+        )
+
         return self.file_paths["x"]
 
     def choose_y_file(self):
-        """Open Y-data selection and return the selected path."""
-        self._choose_file("y")
+        """Open the Y-data-file dialog."""
+        self._choose_file(
+            "y"
+        )
+
         return self.file_paths["y"]
 
-    def update_file_status(self, file_role: str, status: str, message: str = ""):
-        """Update one file row with a state and optional detail."""
+    def update_file_status(
+        self,
+        file_role: str,
+        status: str,
+        message: str = "",
+    ):
+        """Update one file row with status and detail."""
         if file_role not in self.file_status_labels:
-            raise KeyError(f"Unknown file role: {file_role}")
-        prefix = {"Valid": "✓ ", "Invalid": "✗ ", "Warning": "⚠ "}.get(status, "")
-        self.file_status_labels[file_role].setText(f"{prefix}{status}: {message}" if message else f"{prefix}{status}")
+            raise KeyError(
+                f"Unknown file role: {file_role}"
+            )
+
+        prefix = {
+            "Valid": "✓ ",
+            "Invalid": "✗ ",
+            "Warning": "⚠ ",
+        }.get(
+            status,
+            "",
+        )
+
+        if message:
+            text = (
+                f"{prefix}{status}: {message}"
+            )
+        else:
+            text = (
+                f"{prefix}{status}"
+            )
+
+        self.file_status_labels[
+            file_role
+        ].setText(
+            text
+        )
+
         self.update_generate_button_state()
 
-    def update_validation_summary(self, report):
-        """Display validation checks and update whether generation is allowed."""
+    def update_validation_summary(
+        self,
+        report,
+    ):
+        """Display validation results."""
         lines = []
+
         for item in report.items:
             symbol = "✓" if item.valid else "✗"
-            lines.append(f"{symbol} {item.message}")
-        self.validation_label.setText("<br>".join(lines) if lines else "No validation results")
-        self._validation_is_valid = report.is_valid
+
+            lines.append(
+                f"{symbol} {item.message}"
+            )
+
+        if lines:
+            self.validation_label.setText(
+                "<br>".join(lines)
+            )
+        else:
+            self.validation_label.setText(
+                "No validation results"
+            )
+
+        self._validation_is_valid = bool(
+            report.is_valid
+        )
+
         self.update_generate_button_state()
 
-    def update_generate_button_state(self, *_):
-        """Enable generation only when files and validation are ready."""
-        files_ready = all(self.file_paths.values())
-        validation_ready = getattr(self, "_validation_is_valid", False)
-        model_ready = bool(self.get_selected_fit_model())
-        self.generate_button.setEnabled(files_ready and validation_ready and model_ready)
+    def update_generate_button_state(
+        self,
+        *_,
+    ):
+        """Enable heatmap generation when prerequisites are met."""
+        files_ready = all(
+            self.file_paths.values()
+        )
+
+        validation_ready = bool(
+            self._validation_is_valid
+        )
+
+        model_ready = bool(
+            self.get_selected_fit_model()
+        )
+
+        self.generate_button.setEnabled(
+            files_ready
+            and validation_ready
+            and model_ready
+        )
+
+    def set_workflow_status(
+        self,
+        message: str,
+    ):
+        """Display the current workflow status."""
+        self.workflow_status_label.setText(
+            message
+        )
 
     def get_selected_fit_model(self) -> str:
-        """Return the selected fitting-model name."""
+        """Return the selected fitting model."""
         return self.model_combo.currentText()
 
     def get_selected_baseline_type(self) -> str:
-        """Return the baseline model selected in Window 1."""
+        """Return the selected baseline model."""
         return self.baseline_combo.currentText()

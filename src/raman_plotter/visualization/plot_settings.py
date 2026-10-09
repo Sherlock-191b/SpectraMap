@@ -1,20 +1,33 @@
-
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..core.constants import DEFAULT_NO_PEAK_COLOR, DEFAULT_PALETTE_NAME, DEFAULT_SELECTED_PROPERTY, DEFAULT_SPATIAL_MODE
+
+from ..core.constants import (
+    DEFAULT_NO_PEAK_COLOR,
+    DEFAULT_PALETTE_NAME,
+    DEFAULT_SELECTED_PROPERTY,
+    DEFAULT_SPATIAL_MODE,
+)
+
 
 @dataclass
 class ColorSettings:
     palette_source: str = "builtin"
     palette_name: str = DEFAULT_PALETTE_NAME
-    custom_colors: list[str] = field(default_factory=lambda: ["#0000FF", "#FFFF00", "#FF0000"])
+    custom_colors: list[str] = field(
+        default_factory=lambda: [
+            "#0000FF",
+            "#FFFF00",
+            "#FF0000",
+        ]
+    )
     middle_color_position: float = 0.5
     reverse: bool = False
     automatic_range: bool = True
     minimum: float | None = None
     maximum: float | None = None
     no_peak_color: str = DEFAULT_NO_PEAK_COLOR
+
 
 @dataclass
 class ColorbarSettings:
@@ -46,6 +59,7 @@ class ColorbarSettings:
     outline_color: str = "black"
     outline_width: float = 1.0
 
+
 @dataclass
 class AnnotationSettings:
     visible: bool = False
@@ -54,6 +68,7 @@ class AnnotationSettings:
     text_color: str = "black"
     text_size: float = 9
     text_weight: str = "normal"
+
 
 @dataclass
 class TextSettings:
@@ -76,6 +91,7 @@ class TextSettings:
     show_ticks: bool = True
     show_tick_labels: bool = True
 
+
 @dataclass
 class FrameSettings:
     visible: bool = True
@@ -83,6 +99,7 @@ class FrameSettings:
     width: float = 1.5
     style: str = "solid"
     opacity: float = 1.0
+
 
 @dataclass
 class ScalebarSettings:
@@ -103,16 +120,30 @@ class ScalebarSettings:
     label_position: str = "below"
     background: str = "none"
 
+
 @dataclass
 class PlotSettings:
     quantity: str = DEFAULT_SELECTED_PROPERTY
+    selected_peak_index: int = 0
     spatial_mode: str = DEFAULT_SPATIAL_MODE
-    color: ColorSettings = field(default_factory=ColorSettings)
-    colorbar: ColorbarSettings = field(default_factory=ColorbarSettings)
-    annotation: AnnotationSettings = field(default_factory=AnnotationSettings)
-    text: TextSettings = field(default_factory=TextSettings)
-    frame: FrameSettings = field(default_factory=FrameSettings)
-    scalebar: ScalebarSettings = field(default_factory=ScalebarSettings)
+    color: ColorSettings = field(
+        default_factory=ColorSettings
+    )
+    colorbar: ColorbarSettings = field(
+        default_factory=ColorbarSettings
+    )
+    annotation: AnnotationSettings = field(
+        default_factory=AnnotationSettings
+    )
+    text: TextSettings = field(
+        default_factory=TextSettings
+    )
+    frame: FrameSettings = field(
+        default_factory=FrameSettings
+    )
+    scalebar: ScalebarSettings = field(
+        default_factory=ScalebarSettings
+    )
 
 
 def default_plot_settings() -> PlotSettings:

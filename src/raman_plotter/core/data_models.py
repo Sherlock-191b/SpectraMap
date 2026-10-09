@@ -1,136 +1,148 @@
+from __future__ import annotations
+
+
+
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
+
+
+
 import numpy as np
 
-@dataclass(frozen=True)
+
+
+
+@dataclass
 class HeaderMetadata:
-    """Parsed scan metadata from the instrument header."""
+    """Metadata describing the complete spectral map."""
+
+
     size_x: int
     size_y: int
     size_graph: int
-    scan_unit: str
+
+
     scan_width: float
     scan_height: float
+
+
     scan_origin_x: float
     scan_origin_y: float
     scan_origin_z: float
+
+
+    scan_unit: str
     x_axis_unit: str
     data_unit: str
 
-    def __post_init__(self) -> None:
-        """Validate dimensions and physical scan geometry."""
-        for name, value in (
-            ("size_x", self.size_x),
-            ("size_y", self.size_y),
-            ("size_graph", self.size_graph),
-        ):
-            if int(value) < 1:
-                raise ValueError(
-                    f"{name} must be at least 1."
-                )
 
-        for name, value in (
-            ("scan_width", self.scan_width),
-            ("scan_height", self.scan_height),
-            ("scan_origin_x", self.scan_origin_x),
-            ("scan_origin_y", self.scan_origin_y),
-            ("scan_origin_z", self.scan_origin_z),
-        ):
-            if not np.isfinite(
-                float(value)
-            ):
-                raise ValueError(
-                    f"{name} must be finite."
-                )
-
-        if float(self.scan_width) < 0.0:
-            raise ValueError(
-                "scan_width cannot be negative."
-            )
-
-        if float(self.scan_height) < 0.0:
-            raise ValueError(
-                "scan_height cannot be negative."
-            )
 
     @property
     def pixel_count(self) -> int:
+        """Return the total number of spatial pixels."""
         return self.size_x * self.size_y
+
 
     @property
     def expected_y_values(self) -> int:
-        return self.pixel_count * self.size_graph
+        """Return the expected number of values in the flat Y-data file."""
+        return (
+            self.size_x
+            * self.size_y
+            * self.size_graph
+        )
+
 
     @property
-    def pixel_size_x(self) -> float:
-        return self.scan_width / (self.size_x - 1) if self.size_x > 1 else 0.0
+    def scan_extent(
+        self,
+    ) -> tuple[float, float, float, float]:
+        """Return the Matplotlib image extent in physical scan coordinates."""
+        return (
+            0.0,
+            float(self.scan_width),
+            0.0,
+            float(self.scan_height),
+        )
 
-    @property
-    def pixel_size_y(self) -> float:
-        return self.scan_height / (self.size_y - 1) if self.size_y > 1 else 0.0
 
-    @property
-    def scan_extent(self) -> tuple[float, float, float, float]:
-        return (0.0, self.scan_width, 0.0, self.scan_height)
+
 
 @dataclass
 class SpectralDataset:
-    """Validated spectral data and its spatial coordinate grids."""
+    """Raw spectral data for every spatial pixel."""
+
+
     metadata: HeaderMetadata
+
+
     spectral_axis: np.ndarray
+
+
     spectra: np.ndarray
+
+
     x_coordinates: np.ndarray
     y_coordinates: np.ndarray
-    source_files: Mapping[str, Path | str] = field(default_factory=dict)
 
-    def __post_init__(self) -> None:
-        self.spectral_axis = np.asarray(self.spectral_axis, dtype=float)
-        self.spectra = np.asarray(self.spectra, dtype=float)
-        self.x_coordinates = np.asarray(self.x_coordinates, dtype=float)
-        self.y_coordinates = np.asarray(self.y_coordinates, dtype=float)
+
+    source_files: Mapping[
+        str,
+        Path | str,
+    ] = field(
+        default_factory=dict
+    )
+
+
 
     @property
     def spectral_point_count(self) -> int:
-        return self.spectral_axis.size
+        """Return the number of spectral points in each spectrum."""
+        return int(
+            self.spectra.shape[-1]
+        )
 
-    @property
-    def spatial_shape(self) -> tuple[int, int]:
-        return self.spectra.shape[:2]
 
-    @property
-    def scan_extent(self) -> tuple[float, float, float, float]:
-        return self.metadata.scan_extent
+
 
 @dataclass
-class SingleFitResult:
-    """Fit output for one spatial pixel."""
-    peak_position: float | None = None
-    peak_amplitude: float | None = None
-    peak_intensity: float | None = None
-    fwhm: float | None = None
-    peak_area: float | None = None
-    fit_residual: float | None = None
-    r_squared: float | None = None
+class CalibratedSpectralDataset:
+    """Per-pixel calibrated spectral axes and calibrated spectra."""
 
-    baseline_type: str | None = None
-    baseline: float | None = None
-    baseline_slope: float | None = None
-    baseline_curvature: float | None = None
 
-    detected_peak_position: float | None = None
-    initial_fwhm: float | None = None
+    metadata: HeaderMetadata
 
-    fit_minimum: float | None = None
-    fit_maximum: float | None = None
 
-    fitted_curve: np.ndarray | None = None
-    fit_status: str = "fit_failed"
-    error_message: str | None = None
+    spectral_axis: np.ndarray
+
+
+    spectra: np.ndarray
+
+
+    calibrated_axes: np.ndarray
+
+
+    x_coordinates: np.ndarray
+    y_coordinates: np.ndarray
+
+
+    source_files: Mapping[
+        str,
+        Path | str,
+    ] = field(
+        default_factory=dict
+    )
+
+
+
 
 @dataclass
 class FitResultMap:
     """2D arrays of fitted properties for the complete scan."""
+
+
     peak_position: np.ndarray
     peak_amplitude: np.ndarray
     peak_intensity: np.ndarray
@@ -139,45 +151,169 @@ class FitResultMap:
     fit_residual: np.ndarray
     r_squared: np.ndarray
 
+
+
     baseline: np.ndarray
     baseline_slope: np.ndarray
     baseline_curvature: np.ndarray
 
+
+
     detected_peak_position: np.ndarray
     initial_fwhm: np.ndarray
+
+
 
     fit_minimum: np.ndarray
     fit_maximum: np.ndarray
 
+
+
     fit_status: np.ndarray
     fitted_curves: np.ndarray | None = None
 
-    def get_property(self, name: str) -> np.ndarray:
+
+
+    def get_property(
+        self,
+        name: str,
+    ) -> np.ndarray:
         """Return one mapped property by its public name."""
-        if not hasattr(self, name):
-            raise KeyError(f"Unknown fitted property: {name}")
-        value = getattr(self, name)
-        if value is None or name in {"fit_status", "fitted_curves"}:
-            raise KeyError(f"Property is not a numeric map: {name}")
-        return np.asarray(value)
+        if not hasattr(
+            self,
+            name,
+        ):
+            raise KeyError(
+                "Unknown fitted property: "
+                f"{name}"
+            )
+
+
+        value = getattr(
+            self,
+            name,
+        )
+
+
+        if (
+            value is None
+            or name
+            in {
+                "fit_status",
+                "fitted_curves",
+            }
+        ):
+            raise KeyError(
+                "Property is not a numeric map: "
+                f"{name}"
+            )
+
+
+        return np.asarray(
+            value
+        )
+
+
+
+
+@dataclass
+class SingleFitResult:
+    """Fit output for one spatial pixel."""
+
+
+    peak_position: float | None = None
+    peak_amplitude: float | None = None
+    peak_intensity: float | None = None
+    fwhm: float | None = None
+    peak_area: float | None = None
+    fit_residual: float | None = None
+    r_squared: float | None = None
+
+
+
+    baseline_type: str | None = None
+    baseline: float | None = None
+    baseline_slope: float | None = None
+    baseline_curvature: float | None = None
+
+
+
+    detected_peak_position: float | None = None
+    initial_fwhm: float | None = None
+
+
+
+    fit_minimum: float | None = None
+    fit_maximum: float | None = None
+
+
+
+    fitted_curve: np.ndarray | None = None
+    fit_status: str = "fit_failed"
+    error_message: str | None = None
+
+
+
 
 @dataclass
 class PixelSelection:
-    """All raw and fitted information for one selected pixel."""
+    """Data required by Window 3 for one selected spatial pixel."""
+
+
     row_index: int
     column_index: int
+
+
     x_position: float
     y_position: float
+
+
     raw_spectrum: np.ndarray
     fitted_spectrum: np.ndarray | None
     residual: np.ndarray | None
     fit_result: SingleFitResult
 
+
+
+
 @dataclass
 class ApplicationDataset:
     """Raw spectral data plus the results required by Window 2 and 3."""
+
+
     spectral_dataset: SpectralDataset
+
+
     fit_result_map: FitResultMap
+
+
     fit_model_name: str
-    fit_settings: Mapping[str, Any] = field(default_factory=dict)
-    source_files: Mapping[str, Path | str] = field(default_factory=dict)
+
+
+    fit_settings: Mapping[str, Any] = field(
+        default_factory=dict
+    )
+
+
+    source_files: Mapping[
+        str,
+        Path | str,
+    ] = field(
+        default_factory=dict
+    )
+
+
+    is_calibrated: bool = False
+
+
+    calibrated_dataset: object | None = None
+
+
+    peak_result_maps: list[FitResultMap] = field(
+        default_factory=list
+    )
+
+
+    peak_labels: list[str] = field(
+        default_factory=list
+    )
