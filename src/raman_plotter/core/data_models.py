@@ -97,15 +97,6 @@ class SpectralDataset:
 
 
 
-    @property
-    def spectral_point_count(self) -> int:
-        """Return the number of spectral points in each spectrum."""
-        return int(
-            self.spectra.shape[-1]
-        )
-
-
-
 
 @dataclass
 class CalibratedSpectralDataset:
@@ -134,6 +125,13 @@ class CalibratedSpectralDataset:
     ] = field(
         default_factory=dict
     )
+
+    @property
+    def spectral_point_count(self) -> int:
+        """Return the number of spectral points in each spectrum."""
+        return int(
+            self.spectra.shape[-1]
+        )
 
 
 

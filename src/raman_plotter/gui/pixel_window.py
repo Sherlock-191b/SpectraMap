@@ -1,19 +1,21 @@
 from __future__ import annotations
 
+
 import csv
 from pathlib import Path
 
+
 import numpy as np
+
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
-    QFormLayout,
+    QFileDialog,
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QFileDialog,
     QMainWindow,
     QPushButton,
     QSplitter,
@@ -23,17 +25,24 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .pixel_plot_canvas import PixelPlotCanvas
+
 from matplotlib.backends.backend_qtagg import (
     FigureCanvasQTAgg,
 )
 from matplotlib.figure import Figure
 
-from ..export.image_exporter import export_figure
+
+from ..export.image_exporter import (
+    export_figure,
+)
+from .pixel_plot_canvas import (
+    PixelPlotCanvas,
+)
 
 
 class PixelWindow(QMainWindow):
-    """Display the raw spectrum, fit, residual, and parameters for one pixel."""
+    """Display selected-pixel ROI fit, zoom, residual, and parameters."""
+
 
     def __init__(
         self,
@@ -42,7 +51,9 @@ class PixelWindow(QMainWindow):
         application_dataset=None,
         parent=None,
     ):
-        super().__init__(parent)
+        super().__init__(
+            parent
+        )
 
         self.pixel_selection = pixel_selection
 
@@ -82,7 +93,9 @@ class PixelWindow(QMainWindow):
             pixel_selection
         )
 
+
     def _create_ui(self):
+        """Create the Window 3 plot, actions, and information panel."""
         self.canvas = PixelPlotCanvas(
             self.spectral_axis,
             parent=self,
@@ -284,8 +297,9 @@ class PixelWindow(QMainWindow):
             central
         )
 
+
     def copy_selected_parameters(self):
-        """Copy selected table rows as tab-separated text."""
+        """Copy selected parameter rows as tab-separated text."""
         selected_items = (
             self.parameters_table.selectedItems()
         )
@@ -337,11 +351,12 @@ class PixelWindow(QMainWindow):
             "\n".join(copied_rows)
         )
 
+
     def save_subplot_image(
         self,
         axes_index: int,
     ):
-        """Save one Window 3 subplot through the normal save dialog."""
+        """Save the requested Window 3 subplot through the image dialog."""
         source_axes = self.canvas.axes[
             axes_index
         ]
@@ -370,6 +385,8 @@ class PixelWindow(QMainWindow):
                 linewidth=line.get_linewidth(),
                 marker=line.get_marker(),
                 markersize=line.get_markersize(),
+                markerfacecolor=line.get_markerfacecolor(),
+                markeredgecolor=line.get_markeredgecolor(),
                 label=line.get_label(),
             )
 
@@ -388,6 +405,10 @@ class PixelWindow(QMainWindow):
 
         export_axes.set_xlabel("")
         export_axes.set_ylabel("")
+
+        export_axes.tick_params(
+            labelsize=9,
+        )
 
         for tick_label in (
             export_axes.get_xticklabels()
@@ -413,98 +434,463 @@ class PixelWindow(QMainWindow):
             dpi=300,
         )
 
-    def export_zoomed_spectrum_csv(self):
-        """Export the selected pixel's local zoomed spectrum to CSV."""
-        if self.application_dataset is None:
-            raise RuntimeError(
-                "Application metadata is unavailable "
-                "for spectrum export."
-            )
 
+    def _selected_arrays(
+        self,
+    ) -> tuple[
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+    ]:
+        """Return full spectral arrays for the selected pixel and peak."""
         pixel = self.pixel_selection
-
-        fit_result = pixel.fit_result
 
         x_values = np.asarray(
             self.spectral_axis,
             dtype=float,
-        )
+        ).reshape(-1)
 
         raw_values = np.asarray(
             pixel.raw_spectrum,
             dtype=float,
-        )
+        ).reshape(-1)
 
         fitted_values = (
-            fit_result.fitted_curve
+            pixel.fitted_spectrum
         )
 
+        residual_values = (
+            pixel.residual
+        )
+
+        if x_values.size != raw_values.size:
+            raise RuntimeError(
+                "Spectral X and raw-data arrays "
+                "have different lengths."
+            )
+
         if fitted_values is None:
-            fitted_values = np.full(
+            fitted_array = np.full(
                 raw_values.shape,
                 np.nan,
                 dtype=float,
             )
 
         else:
-            fitted_values = np.asarray(
+            fitted_array = np.asarray(
                 fitted_values,
+                dtype=float,
+            ).reshape(-1)
+
+            if fitted_array.size != x_values.size:
+                raise RuntimeError(
+                    "Spectral X and fitted-data arrays "
+                    "have different lengths."
+                )
+
+        if residual_values is None:
+            residual_array = np.full(
+                raw_values.shape,
+                np.nan,
                 dtype=float,
             )
 
-        fit_minimum = (
-            fit_result.fit_minimum
+        else:
+            residual_array = np.asarray(
+                residual_values,
+                dtype=float,
+            ).reshape(-1)
+
+            if residual_array.size != x_values.size:
+                raise RuntimeError(
+                    "Spectral X and residual arrays "
+                    "have different lengths."
+                )
+
+        return (
+            x_values,
+            raw_values,
+            fitted_array,
+            residual_array,
         )
 
-        fit_maximum = (
-            fit_result.fit_maximum
+
+    def _roi_mask(
+        self,
+        x_values: np.ndarray,
+        fitted_values: np.ndarray,
+    ) -> np.ndarray:
+        """Return the selected Window 1 ROI mask."""
+        fitted_mask = np.isfinite(
+            fitted_values
+        )
+
+        if np.count_nonzero(
+            fitted_mask
+        ) >= 2:
+            return fitted_mask
+
+        if self.application_dataset is not None:
+            fit_settings = dict(
+                self.application_dataset.fit_settings
+                or {}
+            )
+
+            roi_minimum = fit_settings.get(
+                "roi_minimum"
+            )
+
+            roi_maximum = fit_settings.get(
+                "roi_maximum"
+            )
+
+            if (
+                roi_minimum is not None
+                and roi_maximum is not None
+            ):
+                lower = min(
+                    float(roi_minimum),
+                    float(roi_maximum),
+                )
+
+                upper = max(
+                    float(roi_minimum),
+                    float(roi_maximum),
+                )
+
+                roi_mask = (
+                    (x_values >= lower)
+                    & (x_values <= upper)
+                )
+
+                if np.count_nonzero(
+                    roi_mask
+                ) >= 2:
+                    return roi_mask
+
+        fit_result = (
+            self.pixel_selection.fit_result
         )
 
         if (
-            fit_minimum is None
-            or fit_maximum is None
+            fit_result.fit_minimum is not None
+            and fit_result.fit_maximum is not None
         ):
-            if (
-                fit_result.peak_position is None
-                or fit_result.fwhm is None
-            ):
-                raise RuntimeError(
-                    "No valid local fitting range is "
-                    "available for this pixel."
-                )
-
-            fit_minimum = (
-                fit_result.peak_position
-                - 3.0 * fit_result.fwhm
+            lower = min(
+                float(fit_result.fit_minimum),
+                float(fit_result.fit_maximum),
             )
 
-            fit_maximum = (
-                fit_result.peak_position
-                + 3.0 * fit_result.fwhm
+            upper = max(
+                float(fit_result.fit_minimum),
+                float(fit_result.fit_maximum),
             )
 
-        zoom_mask = (
-            (x_values >= float(fit_minimum))
-            & (x_values <= float(fit_maximum))
+            local_mask = (
+                (x_values >= lower)
+                & (x_values <= upper)
+            )
+
+            if np.count_nonzero(
+                local_mask
+            ) >= 2:
+                return local_mask
+
+        return np.ones(
+            x_values.shape,
+            dtype=bool,
         )
 
-        zoom_x = x_values[
-            zoom_mask
-        ]
 
-        zoom_raw = raw_values[
-            zoom_mask
-        ]
+    def _zoom_mask(
+        self,
+        x_values: np.ndarray,
+    ) -> np.ndarray:
+        """Return selected fitted-peak position ± 3 FWHM."""
+        fit_result = (
+            self.pixel_selection.fit_result
+        )
 
-        zoom_fit = fitted_values[
-            zoom_mask
-        ]
-
-        if zoom_x.size == 0:
+        if (
+            fit_result.peak_position is None
+            or fit_result.fwhm is None
+        ):
             raise RuntimeError(
-                "The selected zoomed spectrum "
-                "contains no data points."
+                "No valid fitted peak is available "
+                "for the zoomed export."
             )
+
+        peak_position = float(
+            fit_result.peak_position
+        )
+
+        fwhm = float(
+            fit_result.fwhm
+        )
+
+        if (
+            not np.isfinite(peak_position)
+            or not np.isfinite(fwhm)
+            or fwhm <= 0.0
+        ):
+            raise RuntimeError(
+                "No valid fitted peak is available "
+                "for the zoomed export."
+            )
+
+        x_min = (
+            peak_position
+            - 3.0 * fwhm
+        )
+
+        x_max = (
+            peak_position
+            + 3.0 * fwhm
+        )
+
+        zoom_mask = (
+            (x_values >= x_min)
+            & (x_values <= x_max)
+        )
+
+        if np.count_nonzero(
+            zoom_mask
+        ) < 2:
+            raise RuntimeError(
+                "The selected peak's zoomed range "
+                "contains too few data points."
+            )
+
+        return zoom_mask
+
+
+    def _selected_peak_label(self) -> str:
+        """Return the current selected peak label if one is available."""
+        if self.application_dataset is None:
+            return "Selected peak"
+
+        peak_labels = list(
+            self.application_dataset.peak_labels
+        )
+
+        parent = self.parent()
+
+        selected_peak_index = 0
+
+        if (
+            parent is not None
+            and hasattr(
+                parent,
+                "plot_settings",
+            )
+        ):
+            selected_peak_index = int(
+                parent.plot_settings.selected_peak_index
+            )
+
+        if (
+            0 <= selected_peak_index
+            < len(peak_labels)
+        ):
+            return peak_labels[
+                selected_peak_index
+            ]
+
+        return (
+            f"Peak {selected_peak_index + 1}"
+        )
+
+
+    def _write_spectrum_csv(
+        self,
+        output_path: Path,
+        export_title: str,
+        x_values: np.ndarray,
+        raw_values: np.ndarray,
+        fitted_values: np.ndarray,
+        residual_values: np.ndarray,
+        range_description: str,
+    ):
+        """Write one selected-pixel spectral export with metadata."""
+        application_dataset = (
+            self.application_dataset
+        )
+
+        if application_dataset is None:
+            raise RuntimeError(
+                "Application metadata is unavailable "
+                "for spectrum export."
+            )
+
+        pixel = self.pixel_selection
+        fit_result = pixel.fit_result
+
+        dataset = (
+            application_dataset.spectral_dataset
+        )
+
+        metadata = dataset.metadata
+
+        fit_settings = dict(
+            application_dataset.fit_settings
+            or {}
+        )
+
+        peak_label = self._selected_peak_label()
+
+        metadata_lines = [
+            f"# 2D Spectral Map Plotter {export_title}",
+            "#",
+            "# Input dataset metadata:",
+            f"# Scan size X: {metadata.size_x}",
+            f"# Scan size Y: {metadata.size_y}",
+            f"# Spectral points per spectrum: {metadata.size_graph}",
+            f"# Scan width: {metadata.scan_width} {metadata.scan_unit}",
+            f"# Scan height: {metadata.scan_height} {metadata.scan_unit}",
+            f"# Scan origin X: {metadata.scan_origin_x}",
+            f"# Scan origin Y: {metadata.scan_origin_y}",
+            f"# Scan origin Z: {metadata.scan_origin_z}",
+            f"# Spectral-axis unit: {metadata.x_axis_unit}",
+            f"# Intensity unit: {metadata.data_unit}",
+            "#",
+            "# Input source files:",
+            f"# Source header file: {application_dataset.source_files.get('header', '')}",
+            f"# Source X-axis file: {application_dataset.source_files.get('x', '')}",
+            f"# Source Y-data file: {application_dataset.source_files.get('y', '')}",
+            "#",
+            "# Selected pixel metadata:",
+            f"# Pixel row index: {pixel.row_index}",
+            f"# Pixel column index: {pixel.column_index}",
+            f"# Pixel X position: {pixel.x_position} {metadata.scan_unit}",
+            f"# Pixel Y position: {pixel.y_position} {metadata.scan_unit}",
+            "#",
+            "# Selected peak metadata:",
+            f"# Selected peak: {peak_label}",
+            f"# Export range: {range_description}",
+            f"# Peak fitting model: {application_dataset.fit_model_name}",
+            f"# Baseline type: {fit_settings.get('baseline_type', 'Unknown')}",
+            f"# Fit status: {fit_result.fit_status}",
+            f"# Detected peak position: {fit_result.detected_peak_position} {metadata.x_axis_unit}",
+            f"# Fitted peak position: {fit_result.peak_position} {metadata.x_axis_unit}",
+            f"# Peak amplitude: {fit_result.peak_amplitude} {metadata.data_unit}",
+            f"# Peak intensity: {fit_result.peak_intensity} {metadata.data_unit}",
+            f"# Fitted FWHM: {fit_result.fwhm} {metadata.x_axis_unit}",
+            f"# Peak area: {fit_result.peak_area} {metadata.data_unit} × {metadata.x_axis_unit}",
+            f"# Local fit minimum: {fit_result.fit_minimum} {metadata.x_axis_unit}",
+            f"# Local fit maximum: {fit_result.fit_maximum} {metadata.x_axis_unit}",
+            f"# RMSE: {fit_result.fit_residual} {metadata.data_unit}",
+            f"# R²: {fit_result.r_squared}",
+            "#",
+            "# CSV columns:",
+            f"# spectral_x: spectral coordinate in {metadata.x_axis_unit}",
+            f"# raw_data: measured intensity in {metadata.data_unit}",
+            f"# fitted_curve: selected-peak fitted intensity in {metadata.data_unit}",
+            f"# residual: raw_data minus fitted_curve in {metadata.data_unit}",
+        ]
+
+        try:
+            with output_path.open(
+                "w",
+                newline="",
+                encoding="utf-8-sig",
+            ) as handle:
+                for line in metadata_lines:
+                    handle.write(
+                        f"{line}\n"
+                    )
+
+                handle.write(
+                    "\n\n\n"
+                )
+
+                writer = csv.writer(
+                    handle,
+                    lineterminator="\n",
+                )
+
+                writer.writerow(
+                    [
+                        "spectral_x",
+                        "raw_data",
+                        "fitted_curve",
+                        "residual",
+                    ]
+                )
+
+                for (
+                    x_value,
+                    raw_value,
+                    fitted_value,
+                    residual_value,
+                ) in zip(
+                    x_values,
+                    raw_values,
+                    fitted_values,
+                    residual_values,
+                ):
+                    fitted_output = (
+                        ""
+                        if not np.isfinite(
+                            fitted_value
+                        )
+                        else fitted_value
+                    )
+
+                    residual_output = (
+                        ""
+                        if not np.isfinite(
+                            residual_value
+                        )
+                        else residual_value
+                    )
+
+                    writer.writerow(
+                        [
+                            x_value,
+                            raw_value,
+                            fitted_output,
+                            residual_output,
+                        ]
+                    )
+
+        except OSError as exc:
+            raise OSError(
+                "Could not export selected-pixel spectrum "
+                f"to {output_path}."
+            ) from exc
+
+
+    def export_zoomed_spectrum_csv(self):
+        """Export selected peak at fitted position ± 3 FWHM."""
+        if self.application_dataset is None:
+            raise RuntimeError(
+                "Application metadata is unavailable "
+                "for spectrum export."
+            )
+
+        (
+            x_values,
+            raw_values,
+            fitted_values,
+            residual_values,
+        ) = self._selected_arrays()
+
+        zoom_mask = self._zoom_mask(
+            x_values
+        )
+
+        if not np.any(
+            np.isfinite(
+                fitted_values[zoom_mask]
+            )
+        ):
+            raise RuntimeError(
+                "No fitted curve is available for "
+                "the selected peak at this pixel."
+            )
+
+        pixel = self.pixel_selection
 
         output_path, _ = QFileDialog.getSaveFileName(
             self,
@@ -520,177 +906,79 @@ class PixelWindow(QMainWindow):
         if not output_path:
             return
 
-        path = Path(output_path)
+        path = Path(
+            output_path
+        )
 
         if path.suffix.lower() != ".csv":
             path = path.with_suffix(
                 ".csv"
             )
 
-        application_dataset = (
-            self.application_dataset
+        fit_result = pixel.fit_result
+
+        x_min = (
+            float(fit_result.peak_position)
+            - 3.0 * float(fit_result.fwhm)
         )
 
-        dataset = (
-            application_dataset.spectral_dataset
+        x_max = (
+            float(fit_result.peak_position)
+            + 3.0 * float(fit_result.fwhm)
         )
 
-        metadata = dataset.metadata
-
-        fit_settings = dict(
-            application_dataset.fit_settings
-            or {}
+        self._write_spectrum_csv(
+            path,
+            "zoomed spectrum export",
+            x_values[zoom_mask],
+            raw_values[zoom_mask],
+            fitted_values[zoom_mask],
+            residual_values[zoom_mask],
+            (
+                "Selected fitted peak position "
+                f"± 3 × FWHM: {x_min:.8g} to "
+                f"{x_max:.8g}"
+            ),
         )
 
-        try:
-            with path.open(
-                "w",
-                newline="",
-                encoding="utf-8-sig",
-            ) as handle:
-                metadata_lines = [
-                    "# 2D Spectral Map Plotter zoomed spectrum export",
-                    "#",
-                    "# Input dataset metadata:",
-                    f"# Scan size X: {metadata.size_x}",
-                    f"# Scan size Y: {metadata.size_y}",
-                    f"# Spectral points per spectrum: {metadata.size_graph}",
-                    f"# Scan width: {metadata.scan_width} {metadata.scan_unit}",
-                    f"# Scan height: {metadata.scan_height} {metadata.scan_unit}",
-                    f"# Spectral-axis unit: {metadata.x_axis_unit}",
-                    f"# Intensity unit: {metadata.data_unit}",
-                    "#",
-                    "# Selected pixel metadata:",
-                    f"# Pixel row index: {pixel.row_index}",
-                    f"# Pixel column index: {pixel.column_index}",
-                    f"# Pixel X position: {pixel.x_position} {metadata.scan_unit}",
-                    f"# Pixel Y position: {pixel.y_position} {metadata.scan_unit}",
-                    "#",
-                    "# Fitting metadata:",
-                    f"# Peak fitting model: {application_dataset.fit_model_name}",
-                    f"# Baseline type: {fit_settings.get('baseline_type', 'Unknown')}",
-                    f"# Fit status: {fit_result.fit_status}",
-                    f"# Detected peak position: {fit_result.detected_peak_position} {metadata.x_axis_unit}",
-                    f"# Fitted peak position: {fit_result.peak_position} {metadata.x_axis_unit}",
-                    f"# Fitted FWHM: {fit_result.fwhm} {metadata.x_axis_unit}",
-                    f"# Fit minimum: {fit_minimum} {metadata.x_axis_unit}",
-                    f"# Fit maximum: {fit_maximum} {metadata.x_axis_unit}",
-                    f"# RMSE: {fit_result.fit_residual} {metadata.data_unit}",
-                    f"# R²: {fit_result.r_squared}",
-                    "#",
-                    "# CSV columns:",
-                    f"# spectral_x: spectral coordinate in {metadata.x_axis_unit}",
-                    f"# raw_data: measured intensity in {metadata.data_unit}",
-                    "# fitted_curve: fitted intensity in {metadata.data_unit}",
-                ]
-
-                for line in metadata_lines:
-                    handle.write(
-                        f"{line}\n"
-                    )
-
-                handle.write(
-                    "\n\n\n"
-                )
-
-                writer = csv.writer(
-                    handle,
-                    lineterminator="\n",
-                )
-
-                writer.writerow(
-                    [
-                        "spectral_x",
-                        "raw_data",
-                        "fitted_curve",
-                    ]
-                )
-
-                for x_value, raw_value, fit_value in zip(
-                    zoom_x,
-                    zoom_raw,
-                    zoom_fit,
-                ):
-                    fitted_output = (
-                        ""
-                        if not np.isfinite(
-                            fit_value
-                        )
-                        else fit_value
-                    )
-
-                    writer.writerow(
-                        [
-                            x_value,
-                            raw_value,
-                            fitted_output,
-                        ]
-                    )
-
-        except OSError as exc:
-            raise OSError(
-                f"Could not export zoomed spectrum "
-                f"to {path}."
-            ) from exc
 
     def export_full_spectrum_csv(self):
-        """Export the complete selected-pixel spectrum and local fitted curve."""
+        """Export Window 1 ROI with raw, selected-peak fit, and residual."""
         if self.application_dataset is None:
             raise RuntimeError(
                 "Application metadata is unavailable "
-                "for full-spectrum export."
+                "for spectrum export."
+            )
+
+        (
+            x_values,
+            raw_values,
+            fitted_values,
+            residual_values,
+        ) = self._selected_arrays()
+
+        roi_mask = self._roi_mask(
+            x_values,
+            fitted_values,
+        )
+
+        if np.count_nonzero(
+            roi_mask
+        ) < 2:
+            raise RuntimeError(
+                "The selected ROI contains too few "
+                "spectral data points."
             )
 
         pixel = self.pixel_selection
 
-        fit_result = pixel.fit_result
-
-        x_values = np.asarray(
-            self.spectral_axis,
-            dtype=float,
-        )
-
-        raw_values = np.asarray(
-            pixel.raw_spectrum,
-            dtype=float,
-        )
-
-        fitted_values = (
-            fit_result.fitted_curve
-        )
-
-        if fitted_values is None:
-            fitted_values = np.full(
-                raw_values.shape,
-                np.nan,
-                dtype=float,
-            )
-
-        else:
-            fitted_values = np.asarray(
-                fitted_values,
-                dtype=float,
-            )
-
-        if x_values.size != raw_values.size:
-            raise RuntimeError(
-                "Spectral X and raw-data arrays "
-                "have different lengths."
-            )
-
-        if x_values.size != fitted_values.size:
-            raise RuntimeError(
-                "Spectral X and fitted-data arrays "
-                "have different lengths."
-            )
-
         output_path, _ = QFileDialog.getSaveFileName(
             self,
-            "Export full spectrum CSV",
+            "Export ROI fitted spectrum CSV",
             (
                 f"pixel_r{pixel.row_index}"
                 f"_c{pixel.column_index}"
-                "_full_spectrum.csv"
+                "_roi_fitted_spectrum.csv"
             ),
             "CSV files (*.csv)",
         )
@@ -698,137 +986,33 @@ class PixelWindow(QMainWindow):
         if not output_path:
             return
 
-        path = Path(output_path)
+        path = Path(
+            output_path
+        )
 
         if path.suffix.lower() != ".csv":
             path = path.with_suffix(
                 ".csv"
             )
 
-        application_dataset = (
-            self.application_dataset
+        roi_x = x_values[
+            roi_mask
+        ]
+
+        self._write_spectrum_csv(
+            path,
+            "ROI fitted spectrum export",
+            roi_x,
+            raw_values[roi_mask],
+            fitted_values[roi_mask],
+            residual_values[roi_mask],
+            (
+                "Window 1 ROI: "
+                f"{float(np.min(roi_x)):.8g} to "
+                f"{float(np.max(roi_x)):.8g}"
+            ),
         )
 
-        dataset = (
-            application_dataset.spectral_dataset
-        )
-
-        metadata = dataset.metadata
-
-        fit_settings = dict(
-            application_dataset.fit_settings
-            or {}
-        )
-
-        fit_minimum = (
-            fit_result.fit_minimum
-        )
-
-        fit_maximum = (
-            fit_result.fit_maximum
-        )
-
-        try:
-            with path.open(
-                "w",
-                newline="",
-                encoding="utf-8-sig",
-            ) as handle:
-                metadata_lines = [
-                    "# 2D Spectral Map Plotter full spectrum export",
-                    "#",
-                    "# Input dataset metadata:",
-                    f"# Scan size X: {metadata.size_x}",
-                    f"# Scan size Y: {metadata.size_y}",
-                    f"# Spectral points per spectrum: {metadata.size_graph}",
-                    f"# Scan width: {metadata.scan_width} {metadata.scan_unit}",
-                    f"# Scan height: {metadata.scan_height} {metadata.scan_unit}",
-                    f"# Scan origin X: {metadata.scan_origin_x}",
-                    f"# Scan origin Y: {metadata.scan_origin_y}",
-                    f"# Scan origin Z: {metadata.scan_origin_z}",
-                    f"# Spectral-axis unit: {metadata.x_axis_unit}",
-                    f"# Intensity unit: {metadata.data_unit}",
-                    "#",
-                    "# Input source files:",
-                    f"# Source header file: {application_dataset.source_files.get('header', '')}",
-                    f"# Source X-axis file: {application_dataset.source_files.get('x', '')}",
-                    f"# Source Y-data file: {application_dataset.source_files.get('y', '')}",
-                    "#",
-                    "# Selected pixel metadata:",
-                    f"# Pixel row index: {pixel.row_index}",
-                    f"# Pixel column index: {pixel.column_index}",
-                    f"# Pixel X position: {pixel.x_position} {metadata.scan_unit}",
-                    f"# Pixel Y position: {pixel.y_position} {metadata.scan_unit}",
-                    "#",
-                    "# Fitting metadata:",
-                    f"# Peak fitting model: {application_dataset.fit_model_name}",
-                    f"# Baseline type: {fit_settings.get('baseline_type', 'Unknown')}",
-                    f"# Fit status: {fit_result.fit_status}",
-                    f"# Detected peak position: {fit_result.detected_peak_position} {metadata.x_axis_unit}",
-                    f"# Fitted peak position: {fit_result.peak_position} {metadata.x_axis_unit}",
-                    f"# Peak amplitude: {fit_result.peak_amplitude} {metadata.data_unit}",
-                    f"# Peak intensity: {fit_result.peak_intensity} {metadata.data_unit}",
-                    f"# Fitted FWHM: {fit_result.fwhm} {metadata.x_axis_unit}",
-                    f"# Peak area: {fit_result.peak_area} {metadata.data_unit} × {metadata.x_axis_unit}",
-                    f"# Local fit minimum: {fit_minimum} {metadata.x_axis_unit}",
-                    f"# Local fit maximum: {fit_maximum} {metadata.x_axis_unit}",
-                    f"# RMSE: {fit_result.fit_residual} {metadata.data_unit}",
-                    f"# R²: {fit_result.r_squared}",
-                    "#",
-                    "# CSV columns:",
-                    f"# spectral_x: complete spectral axis in {metadata.x_axis_unit}",
-                    f"# raw_data: measured intensity in {metadata.data_unit}",
-                    "# fitted_curve: local fitted intensity in {metadata.data_unit}; blank outside the final local fit region",
-                ]
-
-                for line in metadata_lines:
-                    handle.write(
-                        f"{line}\n"
-                    )
-
-                handle.write(
-                    "\n\n\n"
-                )
-
-                writer = csv.writer(
-                    handle,
-                    lineterminator="\n",
-                )
-
-                writer.writerow(
-                    [
-                        "spectral_x",
-                        "raw_data",
-                        "fitted_curve",
-                    ]
-                )
-
-                for x_value, raw_value, fit_value in zip(
-                    x_values,
-                    raw_values,
-                    fitted_values,
-                ):
-                    fitted_output = (
-                        ""
-                        if not np.isfinite(
-                            fit_value
-                        )
-                        else fit_value
-                    )
-
-                    writer.writerow(
-                        [
-                            x_value,
-                            raw_value,
-                            fitted_output,
-                        ]
-                    )
-
-        except OSError as exc:
-            raise OSError(
-                f"Could not export full spectrum "
-                f"to {path}."
-            ) from exc
 
     def show_pixel_information(
         self,
@@ -847,11 +1031,12 @@ class PixelWindow(QMainWindow):
             f"{pixel_selection.fit_result.fit_status}"
         )
 
+
     def show_fit_parameters(
         self,
         fit_result,
     ):
-        """Populate the parameter table for a selected fit result."""
+        """Populate the parameter table for the selected peak."""
         rows = [
             (
                 "Peak position",
@@ -915,15 +1100,17 @@ class PixelWindow(QMainWindow):
                 ),
             )
 
+
     def show_no_peak_message(
         self,
         fit_status: str,
     ):
         """Show a clear message when no valid peak was detected."""
         self.status_label.setText(
-            f"No valid peak detected for this pixel "
+            "No valid peak detected for this pixel "
             f"({fit_status})."
         )
+
 
     def refresh(
         self,

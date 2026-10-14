@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+
 from dataclasses import dataclass
+
 
 import numpy as np
 
@@ -18,6 +20,7 @@ class SpectralPeakCandidate:
     approved: bool = True
     manually_added: bool = False
 
+
 @dataclass
 class PeakDetectionSettings:
     """User-controlled 2D peak-detection settings."""
@@ -26,6 +29,7 @@ class PeakDetectionSettings:
     minimum_distance_points: int = 1
     minimum_width_points: float = 1.0
 
+
 @dataclass
 class SpectralROI:
     """ROI configuration for the 2D spectral-imaging workflow."""
@@ -33,6 +37,7 @@ class SpectralROI:
     start: float | None = None
     end: float | None = None
     active: bool = False
+
 
     def normalized_bounds(
         self,
@@ -56,13 +61,18 @@ class SpectralROI:
             ),
         )
 
+
     def clear(self) -> None:
         """Disable and clear the ROI."""
         self.start = None
         self.end = None
         self.active = False
 
-    def mask(self, x_values) -> np.ndarray:
+
+    def mask(
+        self,
+        x_values,
+    ) -> np.ndarray:
         """Return a Boolean mask for the active ROI."""
         x = np.asarray(
             x_values,
@@ -84,6 +94,7 @@ class SpectralROI:
             & (x <= end)
         )
 
+
 @dataclass
 class CalibrationMap:
     """Per-pixel spectral calibration results."""
@@ -93,6 +104,7 @@ class CalibrationMap:
     offset: np.ndarray
     status: np.ndarray
     error_message: np.ndarray | None = None
+
 
     def __post_init__(self):
         self.reference_position = np.asarray(
@@ -121,7 +133,6 @@ class CalibrationMap:
 class TwoDCalibrationSettings:
     """Settings for per-pixel calibration."""
 
-
     method: str = "None / Raw relative axis"
     reference_peak_id: int | None = None
     known_reference_position: float | None = None
@@ -141,10 +152,70 @@ class CalibratedSpectralDataset:
     calibration_map: object
     source_files: dict | None = None
 
+
+    @property
+    def spectral_axis(self) -> np.ndarray:
+        """Return the raw/common spectral axis for interface compatibility."""
+        return np.asarray(
+            self.raw_spectral_axis,
+            dtype=float,
+        )
+
+
+    @property
+    def spectral_point_count(self) -> int:
+        """Return the number of spectral values in one pixel spectrum."""
+        return int(
+            self.spectra.shape[-1]
+        )
+
+
     @property
     def pixel_count(self) -> int:
-        return self.metadata.size_x * self.metadata.size_y
+        """Return the total number of spatial pixels."""
+        return int(
+            self.metadata.size_x
+            * self.metadata.size_y
+        )
+
 
     @property
     def spatial_shape(self) -> tuple[int, int]:
-        return self.spectra.shape[:2]
+        """Return the spatial shape as (size_y, size_x)."""
+        return (
+            int(self.spectra.shape[0]),
+            int(self.spectra.shape[1]),
+        )
+
+
+    @property
+    def x_coordinates(self) -> np.ndarray:
+        """Return regular spatial X coordinates for compatibility."""
+        return np.tile(
+            np.arange(
+                self.metadata.size_x,
+                dtype=float,
+            ),
+            (
+                self.metadata.size_y,
+                1,
+            ),
+        )
+
+
+    @property
+    def y_coordinates(self) -> np.ndarray:
+        """Return regular spatial Y coordinates for compatibility."""
+        return np.tile(
+            np.arange(
+                self.metadata.size_y,
+                dtype=float,
+            ).reshape(
+                -1,
+                1,
+            ),
+            (
+                1,
+                self.metadata.size_x,
+            ),
+        )
