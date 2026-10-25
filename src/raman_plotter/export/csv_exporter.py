@@ -1,10 +1,7 @@
 import csv
 from pathlib import Path
 
-
 import numpy as np
-
-
 
 from .metadata_writer import (
     build_column_descriptions,
@@ -13,13 +10,11 @@ from .metadata_writer import (
 )
 
 
-
 COLUMNS = [
     "x_index",
     "y_index",
     "x_position",
     "y_position",
-
 
     "peak_position",
     "peak_amplitude",
@@ -27,28 +22,26 @@ COLUMNS = [
     "fwhm",
     "peak_area",
 
-
     "fit_residual",
     "r_squared",
-
 
     "baseline_type",
     "baseline",
     "baseline_slope",
     "baseline_curvature",
 
-
     "detected_peak_position",
     "initial_fwhm",
-
 
     "fit_minimum",
     "fit_maximum",
 
-
     "fit_status",
+    "fit_source",
+    "calibration_state",
+    "mask_state",
+    "review_message",
 ]
-
 
 
 MULTI_PEAK_COLUMNS = [
@@ -59,35 +52,32 @@ MULTI_PEAK_COLUMNS = [
     "x_position",
     "y_position",
 
-
     "peak_position",
     "peak_amplitude",
     "peak_intensity",
     "fwhm",
     "peak_area",
 
-
     "fit_residual",
     "r_squared",
-
 
     "baseline_type",
     "baseline",
     "baseline_slope",
     "baseline_curvature",
 
-
     "detected_peak_position",
     "initial_fwhm",
-
 
     "fit_minimum",
     "fit_maximum",
 
-
     "fit_status",
+    "fit_source",
+    "calibration_state",
+    "mask_state",
+    "review_message",
 ]
-
 
 
 def _csv_value(value):
@@ -95,16 +85,107 @@ def _csv_value(value):
     if value is None:
         return ""
 
-
     if isinstance(
         value,
         (float, np.floating),
     ) and not np.isfinite(value):
         return ""
 
-
     return value
 
+
+def _get_user_mask(
+    application_dataset,
+) -> np.ndarray | None:
+    """Return the current target-analysis mask when available."""
+    masked_pixels = getattr(
+        application_dataset,
+        "masked_pixels",
+        None,
+    )
+
+    if masked_pixels is None:
+        return None
+
+    masked_pixels = np.asarray(masked_pixels)
+
+    if masked_pixels.ndim != 2:
+        return None
+
+    return masked_pixels.astype(bool)
+
+
+def _is_masked(
+    user_mask: np.ndarray | None,
+    row: int,
+    column: int,
+) -> bool:
+    """Return whether one pixel is masked."""
+    if user_mask is None:
+        return False
+
+    try:
+        return bool(user_mask[row, column])
+    except (IndexError, TypeError):
+        return False
+
+
+def _get_error_message(
+    fit_result_map,
+    row: int,
+    column: int,
+) -> str:
+    """Return the stored rejection or review message when available."""
+    error_messages = getattr(
+        fit_result_map,
+        "error_message",
+        None,
+    )
+
+    if error_messages is None:
+        return ""
+
+    try:
+        message = error_messages[row, column]
+    except (IndexError, TypeError):
+        return ""
+
+    if message is None:
+        return ""
+
+    return str(message).replace(
+        "\n",
+        " ",
+    ).replace(
+        "\r",
+        " ",
+    )
+
+
+def _get_fit_source(
+    fit_result_map,
+    row: int,
+    column: int,
+) -> str:
+    """Return whether a stored result is automatic or manually reviewed."""
+    fit_sources = getattr(
+        fit_result_map,
+        "fit_source",
+        None,
+    )
+
+    if fit_sources is None:
+        return "automatic"
+
+    try:
+        source = fit_sources[row, column]
+    except (IndexError, TypeError):
+        return "automatic"
+
+    if source is None:
+        return "automatic"
+
+    return str(source)
 
 
 def build_result_row(
@@ -113,84 +194,67 @@ def build_result_row(
     fit_settings,
     row: int,
     column: int,
+    user_mask: np.ndarray | None = None,
+    calibration_state: str = "raw",
 ) -> dict:
     """Build one complete exported record for one spatial pixel."""
+    masked = _is_masked(
+        user_mask,
+        row,
+        column,
+    )
+
     return {
         "x_index": column,
         "y_index": row,
 
-
         "x_position": _csv_value(
-            dataset.x_coordinates[
-                row,
-                column,
-            ]
+            dataset.x_coordinates[row, column]
         ),
-
 
         "y_position": _csv_value(
-            dataset.y_coordinates[
-                row,
-                column,
-            ]
+            dataset.y_coordinates[row, column]
         ),
-
 
         "peak_position": _csv_value(
             fit_result_map.peak_position[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "peak_amplitude": _csv_value(
             fit_result_map.peak_amplitude[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "peak_intensity": _csv_value(
             fit_result_map.peak_intensity[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "fwhm": _csv_value(
-            fit_result_map.fwhm[
-                row,
-                column,
-            ]
+            fit_result_map.fwhm[row, column]
         ),
-
 
         "peak_area": _csv_value(
             fit_result_map.peak_area[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "fit_residual": _csv_value(
             fit_result_map.fit_residual[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "r_squared": _csv_value(
             fit_result_map.r_squared[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "baseline_type": str(
             fit_settings.get(
@@ -199,71 +263,74 @@ def build_result_row(
             )
         ),
 
-
         "baseline": _csv_value(
             fit_result_map.baseline[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "baseline_slope": _csv_value(
             fit_result_map.baseline_slope[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "baseline_curvature": _csv_value(
             fit_result_map.baseline_curvature[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "detected_peak_position": _csv_value(
             fit_result_map.detected_peak_position[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "initial_fwhm": _csv_value(
             fit_result_map.initial_fwhm[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "fit_minimum": _csv_value(
             fit_result_map.fit_minimum[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "fit_maximum": _csv_value(
             fit_result_map.fit_maximum[
-                row,
-                column,
+                row, column
             ]
         ),
-
 
         "fit_status": str(
             fit_result_map.fit_status[
-                row,
-                column,
+                row, column
             ]
         ),
-    }
 
+        "fit_source": _get_fit_source(
+            fit_result_map,
+            row,
+            column,
+        ),
+
+        "calibration_state": calibration_state,
+
+        "mask_state": (
+            "masked"
+            if masked
+            else "not masked"
+        ),
+
+        "review_message": _get_error_message(
+            fit_result_map,
+            row,
+            column,
+        ),
+    }
 
 
 def build_multi_peak_result_row(
@@ -274,6 +341,8 @@ def build_multi_peak_result_row(
     peak_label: str,
     row: int,
     column: int,
+    user_mask: np.ndarray | None = None,
+    calibration_state: str = "raw",
 ) -> dict:
     """Build one exported record for one pixel and one selected peak."""
     result_row = build_result_row(
@@ -282,15 +351,15 @@ def build_multi_peak_result_row(
         fit_settings,
         row,
         column,
+        user_mask=user_mask,
+        calibration_state=calibration_state,
     )
-
 
     return {
         "peak_index": peak_index,
         "peak_label": peak_label,
         **result_row,
     }
-
 
 
 def export_complete_csv(
@@ -300,35 +369,36 @@ def export_complete_csv(
     """Export metadata and one full fitted-parameter row per map pixel."""
     path = Path(output_path)
 
-
     path.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-
     dataset = (
-        application_dataset
-        .spectral_dataset
+        application_dataset.spectral_dataset
     )
-
 
     fit_map = (
-        application_dataset
-        .fit_result_map
+        application_dataset.fit_result_map
     )
-
 
     fit_settings = dict(
-        application_dataset.fit_settings
-        or {}
+        application_dataset.fit_settings or {}
     )
 
+    user_mask = _get_user_mask(
+        application_dataset
+    )
+
+    calibration_state = (
+        "calibrated"
+        if application_dataset.is_calibrated
+        else "raw"
+    )
 
     metadata_lines = build_dataset_metadata(
         application_dataset
     )
-
 
     metadata_lines.extend(
         build_fit_metadata(
@@ -338,13 +408,20 @@ def export_complete_csv(
         )
     )
 
-
     metadata_lines.extend(
         build_column_descriptions(
             dataset.metadata
         )
     )
 
+    metadata_lines.extend(
+        [
+            "# fit_source: automatic or manual_review",
+            "# calibration_state: raw or calibrated",
+            "# mask_state: not masked or masked",
+            "# review_message: automatic rejection or review message",
+        ]
+    )
 
     try:
         with path.open(
@@ -353,15 +430,9 @@ def export_complete_csv(
             encoding="utf-8-sig",
         ) as handle:
             for line in metadata_lines:
-                handle.write(
-                    f"{line}\n"
-                )
+                handle.write(f"{line}\n")
 
-
-            handle.write(
-                "\n\n\n"
-            )
-
+            handle.write("\n\n\n")
 
             writer = csv.DictWriter(
                 handle,
@@ -369,9 +440,7 @@ def export_complete_csv(
                 lineterminator="\n",
             )
 
-
             writer.writeheader()
-
 
             for row in range(
                 dataset.metadata.size_y
@@ -386,9 +455,10 @@ def export_complete_csv(
                             fit_settings,
                             row,
                             column,
+                            user_mask=user_mask,
+                            calibration_state=calibration_state,
                         )
                     )
-
 
     except OSError as exc:
         raise OSError(
@@ -396,9 +466,7 @@ def export_complete_csv(
             f"{path}"
         ) from exc
 
-
     return path
-
 
 
 def export_multi_peak_csv(
@@ -408,17 +476,14 @@ def export_multi_peak_csv(
     """Export one fitted-parameter record for every pixel and approved peak."""
     path = Path(output_path)
 
-
     path.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-
     peak_result_maps = (
         application_dataset.peak_result_maps
     )
-
 
     if not peak_result_maps:
         raise ValueError(
@@ -426,23 +491,27 @@ def export_multi_peak_csv(
             "available for export."
         )
 
-
     dataset = (
-        application_dataset
-        .spectral_dataset
+        application_dataset.spectral_dataset
     )
-
 
     fit_settings = dict(
-        application_dataset.fit_settings
-        or {}
+        application_dataset.fit_settings or {}
     )
 
+    user_mask = _get_user_mask(
+        application_dataset
+    )
+
+    calibration_state = (
+        "calibrated"
+        if application_dataset.is_calibrated
+        else "raw"
+    )
 
     peak_labels = list(
         application_dataset.peak_labels
     )
-
 
     while len(peak_labels) < len(
         peak_result_maps
@@ -450,7 +519,6 @@ def export_multi_peak_csv(
         peak_labels.append(
             f"Peak {len(peak_labels) + 1}"
         )
-
 
     try:
         with path.open(
@@ -461,15 +529,24 @@ def export_multi_peak_csv(
             handle.write(
                 "# 2D Spectral Map Plotter multi-peak fitted-data export\n"
             )
-
             handle.write(
                 "# One row contains the fitted results for one spatial pixel and one approved peak.\n"
             )
-
+            handle.write(
+                "# fit_source: automatic or manual_review\n"
+            )
+            handle.write(
+                "# calibration_state: raw or calibrated\n"
+            )
+            handle.write(
+                "# mask_state: not masked or masked\n"
+            )
+            handle.write(
+                "# review_message: automatic rejection or review message\n"
+            )
             handle.write(
                 "\n\n\n"
             )
-
 
             writer = csv.DictWriter(
                 handle,
@@ -477,9 +554,7 @@ def export_multi_peak_csv(
                 lineterminator="\n",
             )
 
-
             writer.writeheader()
-
 
             for peak_index, fit_result_map in enumerate(
                 peak_result_maps
@@ -487,7 +562,6 @@ def export_multi_peak_csv(
                 peak_label = peak_labels[
                     peak_index
                 ]
-
 
                 for row in range(
                     dataset.metadata.size_y
@@ -504,15 +578,15 @@ def export_multi_peak_csv(
                                 peak_label,
                                 row,
                                 column,
+                                user_mask=user_mask,
+                                calibration_state=calibration_state,
                             )
                         )
-
 
     except OSError as exc:
         raise OSError(
             "Could not export multi-peak CSV to "
             f"{path}"
         ) from exc
-
 
     return path

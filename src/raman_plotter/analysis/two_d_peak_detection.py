@@ -16,15 +16,8 @@ def detect_roi_peaks(
     minimum_width_points: float = 1.0,
 ) -> list[SpectralPeakCandidate]:
     """Detect editable peak candidates inside the selected 2D ROI."""
-    x = np.asarray(
-        x_values,
-        dtype=float,
-    ).reshape(-1)
-
-    y = np.asarray(
-        y_values,
-        dtype=float,
-    ).reshape(-1)
+    x = np.asarray(x_values, dtype=float).reshape(-1)
+    y = np.asarray(y_values, dtype=float).reshape(-1)
 
     if x.size != y.size:
         raise ValueError(
@@ -89,11 +82,7 @@ def detect_roi_peaks(
     )[0]
 
     spacing = float(
-        np.median(
-            np.abs(
-                np.diff(x)
-            )
-        )
+        np.median(np.abs(np.diff(x)))
     )
 
     if not np.isfinite(spacing) or spacing <= 0:

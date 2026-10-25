@@ -1,6 +1,5 @@
 from PySide6.QtCore import QObject, Signal, Slot
 
-
 from ..analysis.fit_worker import (
     fit_dataset,
     fit_dataset_for_peaks,
@@ -13,37 +12,25 @@ from ..data.file_detector import (
 )
 
 
-
 class FileDetectionWorker(QObject):
     """Run content-based folder detection outside the GUI thread."""
 
     completed = Signal(object)
     failed = Signal(str)
 
-
-    def __init__(
-        self,
-        folder_path,
-    ):
+    def __init__(self, folder_path):
         super().__init__()
 
         self.folder_path = folder_path
-
 
     @Slot()
     def run(self):
         try:
             self.completed.emit(
-                detect_files(
-                    self.folder_path
-                )
+                detect_files(self.folder_path)
             )
-
         except Exception as exc:
-            self.failed.emit(
-                str(exc)
-            )
-
+            self.failed.emit(str(exc))
 
 
 class DataLoadingWorker(QObject):
@@ -51,7 +38,6 @@ class DataLoadingWorker(QObject):
 
     completed = Signal(object)
     failed = Signal(str)
-
 
     def __init__(
         self,
@@ -63,13 +49,9 @@ class DataLoadingWorker(QObject):
         super().__init__()
 
         self.header_path = header_path
-
         self.x_path = x_path
-
         self.y_path = y_path
-
         self.ordering = ordering
-
 
     @Slot()
     def run(self):
@@ -82,12 +64,8 @@ class DataLoadingWorker(QObject):
                     self.ordering,
                 )
             )
-
         except Exception as exc:
-            self.failed.emit(
-                str(exc)
-            )
-
+            self.failed.emit(str(exc))
 
 
 class FittingWorker(QObject):
@@ -99,7 +77,6 @@ class FittingWorker(QObject):
     failed = Signal(str)
     cancelled = Signal()
 
-
     def __init__(
         self,
         dataset,
@@ -109,24 +86,19 @@ class FittingWorker(QObject):
         super().__init__()
 
         self.dataset = dataset
-
         self.model_name = model_name
-
         self.fit_settings = (
             fit_settings or {}
         )
 
         self._cancel_requested = False
 
-
     def request_cancel(self):
         """Request cancellation before the next spectrum is fitted."""
         self._cancel_requested = True
 
-
     def _is_cancelled(self) -> bool:
         return self._cancel_requested
-
 
     def _progress(
         self,
@@ -134,14 +106,14 @@ class FittingWorker(QObject):
         total: int,
     ):
         self.status_changed.emit(
-            f"Fitting spectra: {completed} / {total}"
+            f"Fitting spectra: "
+            f"{completed} / {total}"
         )
 
         self.progress_changed.emit(
             completed,
             total,
         )
-
 
     @Slot()
     def run(self):
@@ -150,36 +122,31 @@ class FittingWorker(QObject):
                 self.dataset,
                 self.model_name,
                 self.fit_settings,
-                progress_callback=self._progress,
-                cancel_callback=self._is_cancelled,
+                progress_callback=(
+                    self._progress
+                ),
+                cancel_callback=(
+                    self._is_cancelled
+                ),
             )
-
 
             if self._cancel_requested:
                 self.cancelled.emit()
-
             else:
-                self.completed.emit(
-                    result
-                )
-
+                self.completed.emit(result)
 
         except Exception as exc:
-            self.failed.emit(
-                str(exc)
-            )
-
+            self.failed.emit(str(exc))
 
 
 class MultiPeakFittingWorker(QObject):
-    """Fit every approved peak independently in every pixel."""
+    """Fit one or more explicitly selected target peaks in every pixel."""
 
     progress_changed = Signal(int, int)
     status_changed = Signal(str)
     completed = Signal(object)
     failed = Signal(str)
     cancelled = Signal()
-
 
     def __init__(
         self,
@@ -191,7 +158,6 @@ class MultiPeakFittingWorker(QObject):
         super().__init__()
 
         self.dataset = dataset
-
         self.model_name = model_name
 
         self.approved_peak_positions = list(
@@ -204,15 +170,12 @@ class MultiPeakFittingWorker(QObject):
 
         self._cancel_requested = False
 
-
     def request_cancel(self):
-        """Request cancellation before the next spectrum fit."""
+        """Request cancellation before the next pixel fit."""
         self._cancel_requested = True
-
 
     def _is_cancelled(self) -> bool:
         return self._cancel_requested
-
 
     def _progress(
         self,
@@ -220,7 +183,7 @@ class MultiPeakFittingWorker(QObject):
         total: int,
     ):
         self.status_changed.emit(
-            f"Fitting approved peaks: "
+            f"Fitting target peaks: "
             f"{completed} / {total}"
         )
 
@@ -229,30 +192,30 @@ class MultiPeakFittingWorker(QObject):
             total,
         )
 
-
     @Slot()
     def run(self):
         try:
-            peak_result_maps = fit_dataset_for_peaks(
-                self.dataset,
-                self.model_name,
-                self.approved_peak_positions,
-                self.fit_settings,
-                progress_callback=self._progress,
-                cancel_callback=self._is_cancelled,
+            peak_result_maps = (
+                fit_dataset_for_peaks(
+                    self.dataset,
+                    self.model_name,
+                    self.approved_peak_positions,
+                    self.fit_settings,
+                    progress_callback=(
+                        self._progress
+                    ),
+                    cancel_callback=(
+                        self._is_cancelled
+                    ),
+                )
             )
-
 
             if self._cancel_requested:
                 self.cancelled.emit()
-
             else:
                 self.completed.emit(
                     peak_result_maps
                 )
 
-
         except Exception as exc:
-            self.failed.emit(
-                str(exc)
-            )
+            self.failed.emit(str(exc))

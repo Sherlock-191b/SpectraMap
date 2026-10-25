@@ -6,12 +6,19 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
     QVBoxLayout,
     QWidget,
+    QSizePolicy,
 )
+
 
 from ..core.two_d_data_models import (
     SpectralPeakCandidate,
@@ -31,13 +38,8 @@ class RepresentativeGridCanvas(FigureCanvasQTAgg):
 
         self.axes = self.figure.add_subplot(111)
 
-        super().__init__(
-            self.figure
-        )
-
-        self.setParent(
-            parent
-        )
+        super().__init__(self.figure)
+        self.setParent(parent)
 
         self.size_x = 0
         self.size_y = 0
@@ -78,32 +80,18 @@ class RepresentativeGridCanvas(FigureCanvasQTAgg):
                 size_x // 2,
             )
 
-        self.selected_row = int(
-            selected_pixel[0]
-        )
-
-        self.selected_column = int(
-            selected_pixel[1]
-        )
+        self.selected_row = int(selected_pixel[0])
+        self.selected_column = int(selected_pixel[1])
 
         self.axes.clear()
         self._cells.clear()
 
-        self.axes.set_xlim(
-            0,
-            self.size_x,
-        )
-
-        self.axes.set_ylim(
-            0,
-            self.size_y,
-        )
-
+        self.axes.set_xlim(0, self.size_x)
+        self.axes.set_ylim(0, self.size_y)
         self.axes.set_aspect(
             "equal",
             adjustable="box",
         )
-
         self.axes.set_xticks([])
         self.axes.set_yticks([])
 
@@ -127,16 +115,9 @@ class RepresentativeGridCanvas(FigureCanvasQTAgg):
                     linewidth=line_width,
                 )
 
-                self.axes.add_patch(
-                    rectangle
-                )
-
+                self.axes.add_patch(rectangle)
                 self._cells.append(
-                    (
-                        row,
-                        column,
-                        rectangle,
-                    )
+                    (row, column, rectangle)
                 )
 
         if mode == "selected_pixel":
@@ -176,17 +157,9 @@ class RepresentativeGridCanvas(FigureCanvasQTAgg):
                 row == self.selected_row
                 and column == self.selected_column
             ):
-                rectangle.set_facecolor(
-                    "#ffb703"
-                )
-
-                rectangle.set_edgecolor(
-                    "#d00000"
-                )
-
-                rectangle.set_linewidth(
-                    1.8
-                )
+                rectangle.set_facecolor("#ffb703")
+                rectangle.set_edgecolor("#d00000")
+                rectangle.set_linewidth(1.8)
 
     def _on_mouse_press(self, event):
         """Convert a grid click into a row/column selection."""
@@ -214,10 +187,7 @@ class RepresentativeGridCanvas(FigureCanvasQTAgg):
         self._highlight_selected_cell()
         self.draw_idle()
 
-        self.pixel_clicked.emit(
-            row,
-            column,
-        )
+        self.pixel_clicked.emit(row, column)
 
     def clear_grid(self):
         """Clear the compact grid."""
@@ -229,14 +199,13 @@ class RepresentativeGridCanvas(FigureCanvasQTAgg):
 
         self.selected_row = None
         self.selected_column = None
-
         self._cells.clear()
 
         self.draw_idle()
 
 
 class InitialPreviewPanel(QWidget):
-    """Display the representative spectrum and compact grid."""
+    """Display the representative spectrum, tools, and compact grid."""
 
     representative_mode_changed = Signal(str)
     pixel_selected = Signal(int, int)
@@ -247,89 +216,84 @@ class InitialPreviewPanel(QWidget):
     peak_clicked = Signal(float)
 
     def __init__(self, parent=None):
-        super().__init__(
-            parent
-        )
+        super().__init__(parent)
 
         self.current_metadata = None
         self.current_spectral_axis = None
+        self.raw_spectral_axis = None
         self.current_spectra = None
 
         self.selected_pixel = None
         self.representative_mode = "median"
+        self.axis_is_calibrated = False
 
         # ROI state
         self.roi_start = None
         self.roi_end = None
         self.roi_visible = False
 
-        self._roi_left_line = None
-        self._roi_right_line = None
-        self._roi_span = None
         self._active_drag_handle = None
 
         # Peak state
         self.detected_peaks = []
-        self._peak_artists = []
         self.manual_peak_selection_active = False
+
+        # Spectrum interaction state
+        self.interaction_mode = "normal"
+        self._zoom_history = []
+        self._current_zoom_view = None
+
+        self._zoom_rectangle = None
+        self._zoom_press_data = None
+
+        self._clicked_marker = None
+        self._nearest_marker = None
+        self._inspection_point = None
 
         self.figure = Figure(
             figsize=(8.0, 6.0),
             tight_layout=True,
         )
 
-        self.canvas = FigureCanvasQTAgg(
-            self.figure
-        )
+        self.canvas = FigureCanvasQTAgg(self.figure)
+        self.spectrum_axes = self.figure.add_subplot(111)
 
-        self.spectrum_axes = (
-            self.figure.add_subplot(111)
-        )
+        self.grid_canvas = RepresentativeGridCanvas(self)
 
-        self.grid_canvas = (
-            RepresentativeGridCanvas(self)
-        )
+        self._create_spectrum_tools()
+        self._create_coordinate_readout()
 
-        grid_group = QGroupBox(
-            "Representative grid"
-        )
+        grid_group = QGroupBox("Representative grid")
+        grid_layout = QVBoxLayout(grid_group)
+        grid_layout.setContentsMargins(4, 4, 4, 4)
+        grid_layout.addWidget(self.grid_canvas)
 
-        grid_layout = QVBoxLayout(
-            grid_group
-        )
+        spectrum_row = QWidget()
+        spectrum_layout = QHBoxLayout(spectrum_row)
+        spectrum_layout.setContentsMargins(0, 0, 0, 0)
+        spectrum_layout.setSpacing(4)
 
-        grid_layout.setContentsMargins(
-            4,
-            4,
-            4,
-            4,
-        )
-
-        grid_layout.addWidget(
-            self.grid_canvas
-        )
-
-        layout = QVBoxLayout(
-            self
-        )
-
-        layout.setContentsMargins(
-            4,
-            4,
-            4,
-            4,
-        )
-
-        layout.setSpacing(
-            4
-        )
-
-        # Right side contains only spectrum and grid.
-        layout.addWidget(
+        spectrum_layout.addWidget(
             self.canvas,
+            stretch=1,
+        )
+        spectrum_layout.addWidget(
+            self.tool_panel,
+            stretch=0,
+        )
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setSpacing(4)
+
+        layout.addWidget(
+            spectrum_row,
             stretch=7,
         )
-
+        layout.addWidget(
+            self.coordinate_group,
+            stretch=0,
+        )
         layout.addWidget(
             grid_group,
             stretch=2,
@@ -343,18 +307,540 @@ class InitialPreviewPanel(QWidget):
             "button_press_event",
             self._on_plot_press,
         )
-
         self.canvas.mpl_connect(
             "motion_notify_event",
             self._on_plot_motion,
         )
-
         self.canvas.mpl_connect(
             "button_release_event",
             self._on_plot_release,
         )
 
         self.clear_preview()
+
+    def _create_spectrum_tools(self):
+        """Create the vertical spectrum interaction toolbar."""
+        self.tool_panel = QWidget()
+        self.tool_panel.setFixedWidth(86)
+
+        tool_layout = QVBoxLayout(self.tool_panel)
+        tool_layout.setContentsMargins(2, 2, 2, 2)
+        tool_layout.setSpacing(6)
+
+        self.zoom_in_button = QPushButton("🔍 Zoom")
+        self.zoom_back_button = QPushButton("↩ Back")
+        self.reset_view_button = QPushButton("⤢ Fit")
+        self.inspect_button = QPushButton("🎯 Inspect")
+
+        self.zoom_in_button.setToolTip(
+            "Rectangle zoom\n\n"
+            "Activate, then drag on the spectrum to zoom "
+            "into the selected area."
+        )
+        self.zoom_back_button.setToolTip(
+            "Zoom back\n\n"
+            "Restore the previous spectrum view, one step "
+            "per click."
+        )
+        self.reset_view_button.setToolTip(
+            "Fit spectrum\n\n"
+            "Reset the spectrum view to the full data range."
+        )
+        self.inspect_button.setToolTip(
+            "Coordinate inspection\n\n"
+            "Activate, then click the spectrum to read and "
+            "copy the nearest measured X/intensity sample."
+        )
+
+        self.zoom_in_button.setCheckable(True)
+        self.inspect_button.setCheckable(True)
+
+        self.zoom_in_button.setStyleSheet(
+            "QPushButton { background-color: #caf0f8; "
+            "color: black; border: 1px solid #0077b6; "
+            "border-radius: 4px; font-weight: bold; }"
+            "QPushButton:checked { background-color: #0077b6; "
+            "color: black; }"
+        )
+        self.zoom_back_button.setStyleSheet(
+            "QPushButton { background-color: #ffe5b4; "
+            "color: black; border: 1px solid #bb6b00; "
+            "border-radius: 4px; font-weight: bold; }"
+            "QPushButton:pressed { color: black; }"
+        )
+        self.reset_view_button.setStyleSheet(
+            "QPushButton { background-color: #e9ecef; "
+            "color: black; border: 1px solid #6c757d; "
+            "border-radius: 4px; font-weight: bold; }"
+            "QPushButton:pressed { color: black; }"
+        )
+        self.inspect_button.setStyleSheet(
+            "QPushButton { background-color: #e0ffe0; "
+            "color: black; border: 1px solid #2a9d8f; "
+            "border-radius: 4px; font-weight: bold; }"
+            "QPushButton:checked { background-color: #2a9d8f; "
+            "color: black; }"
+        )
+
+        self.zoom_in_button.clicked.connect(
+            self._on_zoom_in_toggled
+        )
+        self.zoom_back_button.clicked.connect(
+            self.zoom_back
+        )
+        self.reset_view_button.clicked.connect(
+            self.reset_view
+        )
+        self.inspect_button.clicked.connect(
+            self._on_inspect_toggled
+        )
+
+        tool_layout.addWidget(self.zoom_in_button)
+        tool_layout.addWidget(self.zoom_back_button)
+        tool_layout.addWidget(self.reset_view_button)
+        tool_layout.addWidget(self.inspect_button)
+        tool_layout.addStretch(1)
+
+    def _create_coordinate_readout(self):
+        """Create copyable clicked and nearest-sample coordinate fields."""
+        self.coordinate_group = QGroupBox(
+            "Coordinate inspection"
+        )
+
+        readout_layout = QHBoxLayout(
+            self.coordinate_group
+        )
+        readout_layout.setContentsMargins(6, 4, 6, 4)
+        readout_layout.setSpacing(6)
+
+        self.clicked_x_edit = QLineEdit()
+        self.clicked_y_edit = QLineEdit()
+        self.nearest_x_edit = QLineEdit()
+        self.nearest_intensity_edit = QLineEdit()
+
+        for edit in (
+            self.clicked_x_edit,
+            self.clicked_y_edit,
+            self.nearest_x_edit,
+            self.nearest_intensity_edit,
+        ):
+            edit.setReadOnly(True)
+            edit.setMinimumWidth(105)
+
+        self.clicked_x_edit.setPlaceholderText("Clicked X")
+        self.clicked_y_edit.setPlaceholderText("Clicked Y")
+        self.nearest_x_edit.setPlaceholderText("Nearest X")
+        self.nearest_intensity_edit.setPlaceholderText(
+            "Nearest intensity"
+        )
+
+        self.axis_state_label = QLabel("Axis: raw")
+        self.axis_state_label.setStyleSheet(
+            "font-weight: bold; color: #444444;"
+        )
+
+        self.copy_sample_button = QPushButton(
+            "Copy nearest sample"
+        )
+        self.copy_sample_button.setToolTip(
+            "Copy the nearest measured sample for pasting into an ROI or reference field"
+        )
+        self.copy_sample_button.clicked.connect(
+            self._copy_nearest_sample
+        )
+
+        readout_layout.addWidget(QLabel("Clicked:"))
+        readout_layout.addWidget(self.clicked_x_edit)
+        readout_layout.addWidget(self.clicked_y_edit)
+        readout_layout.addSpacing(10)
+        readout_layout.addWidget(QLabel("Nearest sample:"))
+        readout_layout.addWidget(self.nearest_x_edit)
+        readout_layout.addWidget(
+            self.nearest_intensity_edit
+        )
+        readout_layout.addSpacing(10)
+        readout_layout.addWidget(self.axis_state_label)
+        readout_layout.addStretch(1)
+        readout_layout.addWidget(
+            self.copy_sample_button
+        )
+
+    def _set_interaction_mode(self, mode: str):
+        """Activate one exclusive spectrum interaction mode."""
+        if mode not in {
+            "normal",
+            "zoom",
+            "inspect",
+        }:
+            return
+
+        self.interaction_mode = mode
+
+        self.zoom_in_button.setChecked(
+            mode == "zoom"
+        )
+        self.inspect_button.setChecked(
+            mode == "inspect"
+        )
+
+        if mode in {"zoom", "inspect"}:
+            self.canvas.setCursor(
+                Qt.CursorShape.CrossCursor
+            )
+        else:
+            self.canvas.setCursor(
+                Qt.CursorShape.ArrowCursor
+            )
+
+        if mode != "zoom":
+            self._cancel_zoom_rectangle()
+
+        if mode != "inspect":
+            self._clear_inspection_markers()
+
+        if mode == "normal":
+            self.manual_peak_selection_active = False
+
+    def _on_zoom_in_toggled(self):
+        """Enable or disable rectangle zoom."""
+        if self.zoom_in_button.isChecked():
+            self._set_interaction_mode("zoom")
+        else:
+            self._set_interaction_mode("normal")
+
+    def _on_inspect_toggled(self):
+        """Enable or disable coordinate inspection."""
+        if self.inspect_button.isChecked():
+            self._set_interaction_mode("inspect")
+        else:
+            self._set_interaction_mode("normal")
+
+    def _capture_current_view(self):
+        """Store the current spectrum view before changing it."""
+        x_limits = self.spectrum_axes.get_xlim()
+        y_limits = self.spectrum_axes.get_ylim()
+
+        view = (
+            float(x_limits[0]),
+            float(x_limits[1]),
+            float(y_limits[0]),
+            float(y_limits[1]),
+        )
+
+        if self._current_zoom_view is not None:
+            if self._current_zoom_view == view:
+                return
+
+            self._zoom_history.append(
+                self._current_zoom_view
+            )
+
+        self._current_zoom_view = view
+
+    def zoom_back(self):
+        """Restore the previous spectrum view, one step per click."""
+        if not self._zoom_history:
+            self._current_zoom_view = None
+            self.update_representative_spectrum()
+            return
+
+        previous_view = self._zoom_history.pop()
+        self._current_zoom_view = previous_view
+
+        self.spectrum_axes.set_xlim(
+            previous_view[0],
+            previous_view[1],
+        )
+        self.spectrum_axes.set_ylim(
+            previous_view[2],
+            previous_view[3],
+        )
+
+        self.canvas.draw_idle()
+
+    def reset_view(self):
+        """Explicitly restore the complete spectrum view."""
+        if self.current_spectral_axis is None:
+            return
+
+        self._capture_current_view()
+
+        x_values = self.current_spectral_axis
+        y_values = self._get_active_spectrum_values()
+
+        if y_values is None:
+            return
+
+        y_values = np.asarray(y_values, dtype=float)
+
+        finite_x = x_values[
+            np.isfinite(x_values)
+        ]
+        finite_y = y_values[
+            np.isfinite(y_values)
+        ]
+
+        if finite_x.size < 2 or finite_y.size < 1:
+            return
+
+        x_min = float(np.min(finite_x))
+        x_max = float(np.max(finite_x))
+
+        y_min = float(np.min(finite_y))
+        y_max = float(np.max(finite_y))
+
+        y_range = y_max - y_min
+
+        padding = max(
+            0.05 * y_range,
+            np.finfo(float).eps,
+        )
+
+        self.spectrum_axes.set_xlim(
+            x_min,
+            x_max,
+        )
+        self.spectrum_axes.set_ylim(
+            y_min - padding,
+            y_max + padding,
+        )
+
+        self.canvas.draw_idle()
+
+    def _start_zoom_rectangle(self, event):
+        """Start a rectangle-zoom preview."""
+        self._zoom_press_data = (
+            float(event.xdata),
+            float(event.ydata),
+        )
+
+        self._zoom_rectangle = Rectangle(
+            (
+                self._zoom_press_data[0],
+                self._zoom_press_data[1],
+            ),
+            0.0,
+            0.0,
+            facecolor="#0077b6",
+            alpha=0.18,
+            edgecolor="#023e8a",
+            linewidth=1.4,
+            linestyle="--",
+            zorder=10,
+        )
+
+        self.spectrum_axes.add_patch(
+            self._zoom_rectangle
+        )
+        self.canvas.draw_idle()
+
+    def _update_zoom_rectangle(self, event):
+        """Update the rectangle preview while dragging."""
+        if self._zoom_rectangle is None:
+            return
+
+        x0, y0 = self._zoom_press_data
+        x1 = float(event.xdata)
+        y1 = float(event.ydata)
+
+        self._zoom_rectangle.set_xy(
+            (min(x0, x1), min(y0, y1))
+        )
+        self._zoom_rectangle.set_width(
+            abs(x1 - x0)
+        )
+        self._zoom_rectangle.set_height(
+            abs(y1 - y0)
+        )
+
+        self.canvas.draw_idle()
+
+    def _finish_zoom_rectangle(self, event):
+        """Apply the rectangle zoom after mouse release."""
+        if self._zoom_rectangle is None:
+            return
+
+        x0, y0 = self._zoom_press_data
+        x1 = float(event.xdata)
+        y1 = float(event.ydata)
+
+        self._cancel_zoom_rectangle()
+
+        if (
+            abs(x1 - x0) < 1e-12
+            or abs(y1 - y0) < 1e-12
+        ):
+            return
+
+        self._capture_current_view()
+
+        self.spectrum_axes.set_xlim(
+            min(x0, x1),
+            max(x0, x1),
+        )
+        self.spectrum_axes.set_ylim(
+            min(y0, y1),
+            max(y0, y1),
+        )
+
+        self.canvas.draw_idle()
+
+    def _cancel_zoom_rectangle(self):
+        """Remove the active zoom-preview rectangle."""
+        if self._zoom_rectangle is not None:
+            try:
+                self._zoom_rectangle.remove()
+            except (ValueError, AttributeError):
+                pass
+
+        self._zoom_rectangle = None
+        self._zoom_press_data = None
+
+    def _show_coordinate_inspection(self, event):
+        """Display clicked coordinates and nearest measured sample."""
+        x_values = self.current_spectral_axis
+        y_values = self._get_active_spectrum_values()
+
+        if x_values is None or y_values is None:
+            return
+
+        clicked_x = float(event.xdata)
+        clicked_y = float(event.ydata)
+
+        nearest_index = int(
+            np.argmin(
+                np.abs(x_values - clicked_x)
+            )
+        )
+
+        nearest_x = float(
+            x_values[nearest_index]
+        )
+        nearest_intensity = float(
+            y_values[nearest_index]
+        )
+
+        self._inspection_point = (
+            clicked_x,
+            clicked_y,
+            nearest_x,
+            nearest_intensity,
+        )
+
+        self.clicked_x_edit.setText(
+            f"{clicked_x:.6g}"
+        )
+        self.clicked_y_edit.setText(
+            f"{clicked_y:.6g}"
+        )
+        self.nearest_x_edit.setText(
+            f"{nearest_x:.6g}"
+        )
+
+        intensity_label = (
+            self._get_intensity_field_label()
+        )
+        self.nearest_intensity_edit.setToolTip(
+            intensity_label
+        )
+        self.nearest_intensity_edit.setText(
+            f"{nearest_intensity:.6g}"
+        )
+
+        self._clear_inspection_markers()
+
+        self._clicked_marker = (
+            self.spectrum_axes.plot(
+                clicked_x,
+                clicked_y,
+                marker="+",
+                markersize=10,
+                color="#d00000",
+                linestyle="None",
+                zorder=12,
+            )[0]
+        )
+
+        self._nearest_marker = (
+            self.spectrum_axes.plot(
+                nearest_x,
+                nearest_intensity,
+                marker="o",
+                markersize=6,
+                color="#0077b6",
+                markeredgecolor="white",
+                markeredgewidth=0.8,
+                linestyle="None",
+                zorder=12,
+            )[0]
+        )
+
+        self.canvas.draw_idle()
+
+    def _get_active_spectrum_values(self):
+        """Return the currently displayed representative Y values."""
+        if self.current_spectra is None:
+            return None
+
+        if self.representative_mode == "mean":
+            return np.nanmean(
+                self.current_spectra,
+                axis=(0, 1),
+            )
+
+        if self.representative_mode == "selected_pixel":
+            if self.selected_pixel is None:
+                return None
+
+            row, column = self.selected_pixel
+            return self.current_spectra[
+                row, column, :
+            ]
+
+        return np.nanmedian(
+            self.current_spectra,
+            axis=(0, 1),
+        )
+
+    def _get_intensity_field_label(self) -> str:
+        """Return an accurate intensity label for the active spectrum."""
+        if self.representative_mode == "mean":
+            return "Mean spectrum intensity"
+
+        if self.representative_mode == "median":
+            return "Median spectrum intensity"
+
+        return "Selected-pixel intensity"
+
+    def _clear_inspection_markers(self):
+        """Remove coordinate-inspection markers."""
+        for artist in (
+            self._clicked_marker,
+            self._nearest_marker,
+        ):
+            if artist is not None:
+                try:
+                    artist.remove()
+                except (ValueError, AttributeError):
+                    pass
+
+        self._clicked_marker = None
+        self._nearest_marker = None
+
+    def _copy_nearest_sample(self):
+        """Copy the nearest measured sample to the clipboard."""
+        nearest_x = self.nearest_x_edit.text()
+        nearest_intensity = (
+            self.nearest_intensity_edit.text()
+        )
+
+        if not nearest_x or not nearest_intensity:
+            return
+
+        QGuiApplication.clipboard().setText(
+            f"X = {nearest_x}, "
+            f"Intensity = {nearest_intensity}"
+        )
 
     def set_dataset(
         self,
@@ -421,6 +907,16 @@ class InitialPreviewPanel(QWidget):
         self.detected_peaks = []
         self.manual_peak_selection_active = False
 
+        self.axis_is_calibrated = False
+        self._zoom_history.clear()
+        self._current_zoom_view = None
+        self._inspection_point = None
+
+        self._clear_coordinate_fields()
+        self._update_axis_state_label()
+
+        self._set_interaction_mode("normal")
+
         self.grid_canvas.set_grid(
             size_x=size_x,
             size_y=size_y,
@@ -430,10 +926,7 @@ class InitialPreviewPanel(QWidget):
 
         self.update_representative_spectrum()
 
-    def set_representative_mode(
-        self,
-        mode: str,
-    ):
+    def set_representative_mode(self, mode: str):
         """Set the representative-spectrum source."""
         valid_modes = {
             "mean",
@@ -458,33 +951,22 @@ class InitialPreviewPanel(QWidget):
 
             self.update_representative_spectrum()
 
-        self.representative_mode_changed.emit(
-            mode
-        )
+        self.representative_mode_changed.emit(mode)
 
-    def _on_pixel_clicked(
-        self,
-        row: int,
-        column: int,
-    ):
+    def _on_pixel_clicked(self, row: int, column: int):
         """Select a grid pixel and display its spectrum."""
         if self.current_spectra is None:
             return
 
         if not (
             0 <= row < self.current_spectra.shape[0]
-            and 0 <= column < self.current_spectra.shape[1]
+            and 0 <= column
+            < self.current_spectra.shape[1]
         ):
             return
 
-        self.selected_pixel = (
-            row,
-            column,
-        )
-
-        self.representative_mode = (
-            "selected_pixel"
-        )
+        self.selected_pixel = (row, column)
+        self.representative_mode = "selected_pixel"
 
         self.grid_canvas.set_grid(
             size_x=self.current_spectra.shape[1],
@@ -495,17 +977,32 @@ class InitialPreviewPanel(QWidget):
 
         self.update_representative_spectrum()
 
-        self.pixel_selected.emit(
-            row,
-            column,
-        )
-
+        self.pixel_selected.emit(row, column)
         self.representative_mode_changed.emit(
             "selected_pixel"
         )
+    
+    def _refresh_preserving_view(self):
+        """Redraw the spectrum while preserving its current X/Y view."""
+        x_limits = self.spectrum_axes.get_xlim()
+        y_limits = self.spectrum_axes.get_ylim()
+
+        self.update_representative_spectrum()
+
+        if self._current_zoom_view is None:
+            self.spectrum_axes.set_xlim(
+                x_limits[0],
+                x_limits[1],
+            )
+            self.spectrum_axes.set_ylim(
+                y_limits[0],
+                y_limits[1],
+            )
+
+        self.canvas.draw_idle()
 
     def update_representative_spectrum(self):
-        """Display the active representative spectrum."""
+        """Display the active representative spectrum without changing a user zoom."""
         if (
             self.current_spectral_axis is None
             or self.current_spectra is None
@@ -519,21 +1016,12 @@ class InitialPreviewPanel(QWidget):
                 spectra,
                 axis=(0, 1),
             )
-
         elif self.representative_mode == "selected_pixel":
             if self.selected_pixel is None:
                 return
 
-            row, column = (
-                self.selected_pixel
-            )
-
-            spectrum = spectra[
-                row,
-                column,
-                :,
-            ]
-
+            row, column = self.selected_pixel
+            spectrum = spectra[row, column, :]
         else:
             spectrum = np.nanmedian(
                 spectra,
@@ -541,7 +1029,6 @@ class InitialPreviewPanel(QWidget):
             )
 
         x_values = self.current_spectral_axis
-
         y_values = np.asarray(
             spectrum,
             dtype=float,
@@ -557,7 +1044,17 @@ class InitialPreviewPanel(QWidget):
             label="Representative spectrum",
         )
 
-        if (
+        if self._current_zoom_view is not None:
+            self.spectrum_axes.set_xlim(
+                self._current_zoom_view[0],
+                self._current_zoom_view[1],
+            )
+            self.spectrum_axes.set_ylim(
+                self._current_zoom_view[2],
+                self._current_zoom_view[3],
+            )
+
+        elif (
             self.roi_visible
             and self.roi_start is not None
             and self.roi_end is not None
@@ -567,7 +1064,10 @@ class InitialPreviewPanel(QWidget):
                 & (x_values <= self.roi_end)
             )
 
-            if np.count_nonzero(display_mask) >= 2:
+            if (
+                np.count_nonzero(display_mask)
+                >= 2
+            ):
                 self.spectrum_axes.set_xlim(
                     self.roi_start,
                     self.roi_end,
@@ -576,7 +1076,6 @@ class InitialPreviewPanel(QWidget):
                 local_y = y_values[
                     display_mask
                 ]
-
                 finite_y = local_y[
                     np.isfinite(local_y)
                 ]
@@ -585,11 +1084,9 @@ class InitialPreviewPanel(QWidget):
                     y_min = float(
                         np.min(finite_y)
                     )
-
                     y_max = float(
                         np.max(finite_y)
                     )
-
                     y_range = y_max - y_min
 
                     padding = max(
@@ -604,6 +1101,7 @@ class InitialPreviewPanel(QWidget):
 
         self._draw_roi_artists()
         self._draw_peak_artists()
+        self._redraw_inspection_markers()
 
         self.spectrum_axes.set_title(
             "Representative spectrum",
@@ -615,7 +1113,6 @@ class InitialPreviewPanel(QWidget):
             self.spectrum_axes.set_xlabel(
                 self.current_metadata.x_axis_unit
             )
-
             self.spectrum_axes.set_ylabel(
                 self.current_metadata.data_unit
             )
@@ -625,12 +1122,47 @@ class InitialPreviewPanel(QWidget):
                 "Intensity"
             )
 
-        self.spectrum_axes.grid(
-            True,
-            alpha=0.25,
-        )
+        self.spectrum_axes.grid(True, alpha=0.25)
 
         self.canvas.draw_idle()
+
+    def _redraw_inspection_markers(self):
+        """Redraw saved inspection markers after a spectrum redraw."""
+        if self._inspection_point is None:
+            return
+
+        (
+            clicked_x,
+            clicked_y,
+            nearest_x,
+            nearest_intensity,
+        ) = self._inspection_point
+
+        self._clicked_marker = (
+            self.spectrum_axes.plot(
+                clicked_x,
+                clicked_y,
+                marker="+",
+                markersize=10,
+                color="#d00000",
+                linestyle="None",
+                zorder=12,
+            )[0]
+        )
+
+        self._nearest_marker = (
+            self.spectrum_axes.plot(
+                nearest_x,
+                nearest_intensity,
+                marker="o",
+                markersize=6,
+                color="#0077b6",
+                markeredgecolor="white",
+                markeredgewidth=0.8,
+                linestyle="None",
+                zorder=12,
+            )[0]
+        )
 
     def set_roi(
         self,
@@ -638,14 +1170,13 @@ class InitialPreviewPanel(QWidget):
         end: float,
         emit_signal: bool = True,
     ):
-        """Set and display the spectral ROI."""
+        """Set and display the spectral ROI while preserving the current zoom."""
         if self.current_spectral_axis is None:
             return
 
         x_min = float(
             np.min(self.current_spectral_axis)
         )
-
         x_max = float(
             np.max(self.current_spectral_axis)
         )
@@ -654,7 +1185,6 @@ class InitialPreviewPanel(QWidget):
             max(float(start), x_min),
             x_max,
         )
-
         end = min(
             max(float(end), x_min),
             x_max,
@@ -663,23 +1193,17 @@ class InitialPreviewPanel(QWidget):
         if start > end:
             start, end = end, start
 
-        if np.isclose(
-            start,
-            end,
-        ):
+        if np.isclose(start, end):
             return
 
         self.roi_start = start
         self.roi_end = end
         self.roi_visible = True
 
-        self.update_representative_spectrum()
+        self._refresh_preserving_view()
 
         if emit_signal:
-            self.roi_changed.emit(
-                start,
-                end,
-            )
+            self.roi_changed.emit(start, end)
 
     def clear_roi(self):
         """Clear the ROI and restore the full-spectrum view."""
@@ -688,55 +1212,55 @@ class InitialPreviewPanel(QWidget):
         self.roi_visible = False
         self._active_drag_handle = None
 
+        self._zoom_history.clear()
+        self._current_zoom_view = None
+
         self.update_representative_spectrum()
         self.roi_cleared.emit()
 
     def _draw_roi_artists(self):
-        """Draw ROI boundaries (and shading only if zoomed)."""
+        """Draw ROI boundaries and shading when the ROI is active."""
         if (
             self.roi_start is None
             or self.roi_end is None
         ):
             return
 
-        # Always draw vertical boundary lines
-        self._roi_left_line = (
-            self.spectrum_axes.axvline(
-                self.roi_start,
-                color="#d00000",
-                linewidth=1.5,
-                picker=8,
-            )
+        self.spectrum_axes.axvline(
+            self.roi_start,
+            color="#d00000",
+            linewidth=1.5,
+            picker=8,
         )
 
-        self._roi_right_line = (
-            self.spectrum_axes.axvline(
-                self.roi_end,
-                color="#d00000",
-                linewidth=1.5,
-                picker=8,
-            )
+        self.spectrum_axes.axvline(
+            self.roi_end,
+            color="#d00000",
+            linewidth=1.5,
+            picker=8,
         )
 
-        # Only shade/zoom if ROI is active (after Show ROI)
         if self.roi_visible:
-            self._roi_span = (
-                self.spectrum_axes.axvspan(
-                    self.roi_start,
-                    self.roi_end,
-                    color="#ffb703",
-                    alpha=0.18,
-                )
+            self.spectrum_axes.axvspan(
+                self.roi_start,
+                self.roi_end,
+                color="#ffb703",
+                alpha=0.18,
             )
-    
+
     def set_pending_roi(
         self,
         start: float,
         end: float,
     ):
-        """Set ROI values and draw boundary lines only (no zoom)."""
+        """Set ROI values and draw boundary lines only, without zooming."""
         if self.current_spectral_axis is None:
             return
+
+        current_view = (
+            self.spectrum_axes.get_xlim(),
+            self.spectrum_axes.get_ylim(),
+        )
 
         self.roi_start = start
         self.roi_end = end
@@ -744,24 +1268,27 @@ class InitialPreviewPanel(QWidget):
 
         self.update_representative_spectrum()
 
+        self.spectrum_axes.set_xlim(
+            current_view[0][0],
+            current_view[0][1],
+        )
+        self.spectrum_axes.set_ylim(
+            current_view[1][0],
+            current_view[1][1],
+        )
+
+        self.canvas.draw_idle()
+
     def draw_pending_roi_lines(
         self,
         start: float,
         end: float,
     ):
         """Draw vertical ROI boundary lines without zooming."""
-        if self.current_spectral_axis is None:
-            return
-
-        # Store pending ROI for drawing
-        self.roi_start = start
-        self.roi_end = end
-        self.roi_visible = False  # not zoomed yet
-
-        self.update_representative_spectrum()
+        self.set_pending_roi(start, end)
 
     def _on_plot_press(self, event):
-        """Handle manual peak clicks or start ROI dragging."""
+        """Handle zoom, inspection, peak selection, or ROI dragging."""
         if event.inaxes is not self.spectrum_axes:
             return
 
@@ -772,8 +1299,16 @@ class InitialPreviewPanel(QWidget):
             self.peak_clicked.emit(
                 float(event.xdata)
             )
-
             self.manual_peak_selection_active = False
+            self._set_interaction_mode("normal")
+            return
+
+        if self.interaction_mode == "zoom":
+            self._start_zoom_rectangle(event)
+            return
+
+        if self.interaction_mode == "inspect":
+            self._show_coordinate_inspection(event)
             return
 
         if not self.roi_visible:
@@ -796,21 +1331,30 @@ class InitialPreviewPanel(QWidget):
             event.xdata - self.roi_start
         ) <= tolerance:
             self._active_drag_handle = "left"
-
         elif abs(
             event.xdata - self.roi_end
         ) <= tolerance:
             self._active_drag_handle = "right"
 
     def _on_plot_motion(self, event):
-        """Move the active ROI boundary while dragging."""
-        if self._active_drag_handle is None:
-            return
-
+        """Update rectangle preview or move an ROI boundary."""
         if event.inaxes is not self.spectrum_axes:
             return
 
         if event.xdata is None:
+            return
+
+        if self.interaction_mode == "zoom":
+            if (
+                self._zoom_press_data
+                is not None
+            ):
+                self._update_zoom_rectangle(
+                    event
+                )
+            return
+
+        if self._active_drag_handle is None:
             return
 
         if (
@@ -823,7 +1367,6 @@ class InitialPreviewPanel(QWidget):
         x_min = float(
             np.min(self.current_spectral_axis)
         )
-
         x_max = float(
             np.max(self.current_spectral_axis)
         )
@@ -849,14 +1392,29 @@ class InitialPreviewPanel(QWidget):
         self.roi_visible = True
 
         self.update_representative_spectrum()
-
         self.roi_changed.emit(
             self.roi_start,
             self.roi_end,
         )
 
     def _on_plot_release(self, event):
-        """Stop dragging an ROI boundary."""
+        """Finish rectangle zoom or ROI dragging."""
+        if self.interaction_mode == "zoom":
+            if (
+                self._zoom_press_data
+                is not None
+                and event.inaxes
+                is self.spectrum_axes
+                and event.xdata is not None
+            ):
+                self._finish_zoom_rectangle(
+                    event
+                )
+            else:
+                self._cancel_zoom_rectangle()
+
+            return
+
         self._active_drag_handle = None
 
     def apply_axis_calibration(
@@ -865,11 +1423,7 @@ class InitialPreviewPanel(QWidget):
         selected_reference_peak_id: int | None = None,
         known_reference_position: float | None = None,
     ):
-        """Calibrate the preview X axis and existing peak positions.
-
-        Calibration is always calculated from the stored raw axis,
-        so repeated application does not accumulate offsets.
-        """
+        """Calibrate the preview X axis and existing peak positions while preserving zoom."""
         if (
             self.raw_spectral_axis is None
             or self.current_spectra is None
@@ -883,30 +1437,31 @@ class InitialPreviewPanel(QWidget):
         row, column = self.selected_pixel
 
         if (
-            row >= calibration_map.offset.shape[0]
-            or column >= calibration_map.offset.shape[1]
+            row
+            >= calibration_map.offset.shape[0]
+            or column
+            >= calibration_map.offset.shape[1]
         ):
             return
 
-        if calibration_map.status[row, column] != "valid":
+        if (
+            calibration_map.status[row, column]
+            != "valid"
+        ):
             return
 
         offset = float(
-            calibration_map.offset[
-                row,
-                column,
-            ]
+            calibration_map.offset[row, column]
         )
 
         if not np.isfinite(offset):
             return
 
-        # Always calibrate from the original raw preview axis.
         self.current_spectral_axis = (
             self.raw_spectral_axis + offset
         )
+        self.axis_is_calibrated = True
 
-        # Peak positions are calibrated from their stored raw positions.
         for peak in self.detected_peaks:
             if not hasattr(
                 peak,
@@ -920,30 +1475,34 @@ class InitialPreviewPanel(QWidget):
                 peak.raw_x_position + offset
             )
 
-        # The selected calibration reference must land exactly on the
-        # user-entered known position. Its refined calibration center may
-        # differ slightly from the table's originally detected position.
         if (
-            selected_reference_peak_id is not None
-            and known_reference_position is not None
+            selected_reference_peak_id
+            is not None
+            and known_reference_position
+            is not None
         ):
             for peak in self.detected_peaks:
-                if peak.peak_id == selected_reference_peak_id:
+                if (
+                    peak.peak_id
+                    == selected_reference_peak_id
+                ):
                     peak.x_position = float(
                         known_reference_position
                     )
                     break
 
-        self.update_representative_spectrum()
-    
+        self._update_axis_state_label()
+        self._refresh_preserving_view()
+
     def undo_axis_calibration(self):
-        """Restore the preview axis and peak positions to raw values."""
+        """Restore the preview axis and peak positions to raw values while preserving zoom."""
         if self.raw_spectral_axis is None:
             return
 
         self.current_spectral_axis = (
             self.raw_spectral_axis.copy()
         )
+        self.axis_is_calibrated = False
 
         for peak in self.detected_peaks:
             if hasattr(
@@ -954,17 +1513,39 @@ class InitialPreviewPanel(QWidget):
                     peak.raw_x_position
                 )
 
-        self.update_representative_spectrum()
+        self._update_axis_state_label()
+        self._refresh_preserving_view()
+
+    def _update_axis_state_label(self):
+        """Show whether the preview axis is raw or calibrated."""
+        if self.axis_is_calibrated:
+            self.axis_state_label.setText(
+                "Axis: calibrated"
+            )
+            self.axis_state_label.setStyleSheet(
+                "font-weight: bold; color: #2a9d8f;"
+            )
+        else:
+            self.axis_state_label.setText(
+                "Axis: raw"
+            )
+            self.axis_state_label.setStyleSheet(
+                "font-weight: bold; color: #444444;"
+            )
+
+    def _clear_coordinate_fields(self):
+        """Clear all coordinate-inspection fields."""
+        self.clicked_x_edit.clear()
+        self.clicked_y_edit.clear()
+        self.nearest_x_edit.clear()
+        self.nearest_intensity_edit.clear()
 
     def set_detected_peaks(
         self,
         peaks: list[SpectralPeakCandidate],
     ):
         """Store and display detected peak markers."""
-        self.detected_peaks = list(
-            peaks
-        )
-
+        self.detected_peaks = list(peaks)
         self.update_representative_spectrum()
 
     def _draw_peak_artists(self):
@@ -1006,10 +1587,7 @@ class InitialPreviewPanel(QWidget):
                     peak.x_position,
                     peak.y_position,
                 ),
-                xytext=(
-                    4,
-                    6,
-                ),
+                xytext=(4, 6),
                 textcoords="offset points",
                 color=color,
                 fontsize=8,
@@ -1021,6 +1599,7 @@ class InitialPreviewPanel(QWidget):
     def start_manual_peak_selection(self):
         """Enable click-to-add mode on the spectrum."""
         self.manual_peak_selection_active = True
+        self._set_interaction_mode("normal")
 
     def clear_detected_peaks(self):
         """Clear detected peak candidates."""
@@ -1028,7 +1607,7 @@ class InitialPreviewPanel(QWidget):
         self.update_representative_spectrum()
 
     def clear_preview(self):
-        """Clear the spectrum, grid, ROI, and peak state."""
+        """Clear the spectrum, grid, ROI, peak, and tool state."""
         self.current_metadata = None
         self.current_spectral_axis = None
         self.raw_spectral_axis = None
@@ -1036,6 +1615,7 @@ class InitialPreviewPanel(QWidget):
 
         self.selected_pixel = None
         self.representative_mode = "median"
+        self.axis_is_calibrated = False
 
         self.roi_start = None
         self.roi_end = None
@@ -1045,16 +1625,23 @@ class InitialPreviewPanel(QWidget):
         self.detected_peaks = []
         self.manual_peak_selection_active = False
 
-        self.spectrum_axes.clear()
+        self.interaction_mode = "normal"
+        self._zoom_history.clear()
+        self._current_zoom_view = None
+        self._inspection_point = None
 
+        self._cancel_zoom_rectangle()
+        self._clear_inspection_markers()
+        self._clear_coordinate_fields()
+        self._update_axis_state_label()
+
+        self.spectrum_axes.clear()
         self.spectrum_axes.set_title(
             "Import a valid dataset to preview a spectrum"
         )
-
         self.spectrum_axes.set_xlabel("")
         self.spectrum_axes.set_ylabel("")
         self.spectrum_axes.grid(False)
 
         self.grid_canvas.clear_grid()
-
         self.canvas.draw_idle()

@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-
 import csv
 from pathlib import Path
 
-
 import numpy as np
-
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -25,13 +22,21 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-
 from matplotlib.backends.backend_qtagg import (
     FigureCanvasQTAgg,
 )
 from matplotlib.figure import Figure
 
-
+from ..analysis.fit_worker import (
+    store_single_result,
+)
+from ..analysis.spectrum_fitter import (
+    fit_single_spectrum,
+)
+from ..core.data_models import (
+    PixelSelection,
+    SingleFitResult,
+)
 from ..export.image_exporter import (
     export_figure,
 )
@@ -43,7 +48,6 @@ from .pixel_plot_canvas import (
 class PixelWindow(QMainWindow):
     """Display selected-pixel ROI fit, zoom, residual, and parameters."""
 
-
     def __init__(
         self,
         pixel_selection,
@@ -51,15 +55,13 @@ class PixelWindow(QMainWindow):
         application_dataset=None,
         parent=None,
     ):
-        super().__init__(
-            parent
-        )
+        super().__init__(parent)
 
         self.pixel_selection = pixel_selection
+        self.original_pixel_selection = pixel_selection
+        self.trial_pixel_selection = None
 
-        self.application_dataset = (
-            application_dataset
-        )
+        self.application_dataset = application_dataset
 
         if spectral_axis is None:
             spectral_axis = getattr(
@@ -81,21 +83,13 @@ class PixelWindow(QMainWindow):
         self.setWindowTitle(
             "Selected pixel spectrum"
         )
-
-        self.resize(
-            1180,
-            700,
-        )
+        self.resize(1180, 700)
 
         self._create_ui()
-
-        self.refresh(
-            pixel_selection
-        )
-
+        self.refresh(pixel_selection)
 
     def _create_ui(self):
-        """Create the Window 3 plot, actions, and information panel."""
+        """Create the Window 3 plot, review controls, and information panel."""
         self.canvas = PixelPlotCanvas(
             self.spectral_axis,
             parent=self,
@@ -104,19 +98,15 @@ class PixelWindow(QMainWindow):
         self.save_full_button = QPushButton(
             "Save Full Spectrum..."
         )
-
         self.save_zoom_button = QPushButton(
             "Save Zoomed Spectrum..."
         )
-
         self.save_residual_button = QPushButton(
             "Save Residual Spectrum..."
         )
-
         self.export_zoom_csv_button = QPushButton(
             "Export Zoomed Spectrum CSV..."
         )
-
         self.export_full_csv_button = QPushButton(
             "Export Full Spectrum CSV..."
         )
@@ -124,47 +114,71 @@ class PixelWindow(QMainWindow):
         self.save_full_button.clicked.connect(
             lambda: self.save_subplot_image(0)
         )
-
         self.save_zoom_button.clicked.connect(
             lambda: self.save_subplot_image(1)
         )
-
         self.save_residual_button.clicked.connect(
             lambda: self.save_subplot_image(2)
         )
-
         self.export_zoom_csv_button.clicked.connect(
             self.export_zoomed_spectrum_csv
         )
-
         self.export_full_csv_button.clicked.connect(
             self.export_full_spectrum_csv
         )
 
         self.info_label = QLabel()
-
         self.status_label = QLabel()
+        self.review_label = QLabel()
 
-        self.parameters_table = QTableWidget(
-            0,
-            2,
+        self.review_label.setWordWrap(True)
+
+        self.mask_button = QPushButton(
+            "Mask pixel"
         )
+        self.restore_button = QPushButton(
+            "Restore automatic fit"
+        )
+        self.trial_fit_button = QPushButton(
+            "Run trial fit"
+        )
+        self.accept_trial_button = QPushButton(
+            "Accept trial fit"
+        )
+        self.cancel_trial_button = QPushButton(
+            "Cancel trial fit"
+        )
+
+        self.accept_trial_button.setEnabled(False)
+        self.cancel_trial_button.setEnabled(False)
+
+        self.mask_button.clicked.connect(
+            self._toggle_mask
+        )
+        self.restore_button.clicked.connect(
+            self._restore_automatic_fit
+        )
+        self.trial_fit_button.clicked.connect(
+            self._run_trial_fit
+        )
+        self.accept_trial_button.clicked.connect(
+            self._accept_trial_fit
+        )
+        self.cancel_trial_button.clicked.connect(
+            self._cancel_trial_fit
+        )
+
+        self.parameters_table = QTableWidget(0, 2)
 
         self.parameters_table.setHorizontalHeaderLabels(
-            [
-                "Parameter",
-                "Value",
-            ]
+            ["Parameter", "Value"]
         )
-
         self.parameters_table.horizontalHeader().setStretchLastSection(
             True
         )
-
         self.parameters_table.setSelectionBehavior(
             QTableWidget.SelectionBehavior.SelectItems
         )
-
         self.parameters_table.setSelectionMode(
             QTableWidget.SelectionMode.ExtendedSelection
         )
@@ -173,7 +187,6 @@ class PixelWindow(QMainWindow):
             QKeySequence.StandardKey.Copy,
             self.parameters_table,
         )
-
         self.copy_table_shortcut.activated.connect(
             self.copy_selected_parameters
         )
@@ -182,74 +195,56 @@ class PixelWindow(QMainWindow):
             "Pixel information"
         )
 
-        info_layout = QVBoxLayout(
-            info_group
+        info_layout = QVBoxLayout(info_group)
+        info_layout.addWidget(self.info_label)
+        info_layout.addWidget(self.status_label)
+        info_layout.addWidget(self.review_label)
+
+        review_group = QGroupBox(
+            "Review and manual actions"
         )
 
-        info_layout.addWidget(
-            self.info_label
+        review_layout = QVBoxLayout(review_group)
+        review_layout.addWidget(self.mask_button)
+        review_layout.addWidget(self.restore_button)
+        review_layout.addWidget(self.trial_fit_button)
+        review_layout.addWidget(
+            self.accept_trial_button
         )
-
-        info_layout.addWidget(
-            self.status_label
+        review_layout.addWidget(
+            self.cancel_trial_button
         )
 
         fit_group = QGroupBox(
             "Fitted parameters"
         )
 
-        fit_layout = QVBoxLayout(
-            fit_group
-        )
-
+        fit_layout = QVBoxLayout(fit_group)
         fit_layout.addWidget(
             self.parameters_table
         )
 
         right = QWidget()
+        right.setMinimumWidth(380)
 
-        right.setMinimumWidth(
-            380
-        )
-
-        right_layout = QVBoxLayout(
-            right
-        )
-
-        right_layout.addWidget(
-            info_group
-        )
-
-        right_layout.addWidget(
-            fit_group
-        )
+        right_layout = QVBoxLayout(right)
+        right_layout.addWidget(info_group)
+        right_layout.addWidget(review_group)
+        right_layout.addWidget(fit_group)
+        right_layout.addStretch(1)
 
         plot_container = QWidget()
 
-        plot_layout = QVBoxLayout(
-            plot_container
-        )
-
-        plot_layout.addWidget(
-            self.canvas
-        )
-
-        plot_layout.addWidget(
-            self.save_full_button
-        )
-
-        plot_layout.addWidget(
-            self.save_zoom_button
-        )
-
+        plot_layout = QVBoxLayout(plot_container)
+        plot_layout.addWidget(self.canvas)
+        plot_layout.addWidget(self.save_full_button)
+        plot_layout.addWidget(self.save_zoom_button)
         plot_layout.addWidget(
             self.save_residual_button
         )
-
         plot_layout.addWidget(
             self.export_zoom_csv_button
         )
-
         plot_layout.addWidget(
             self.export_full_csv_button
         )
@@ -257,46 +252,324 @@ class PixelWindow(QMainWindow):
         splitter = QSplitter(
             Qt.Orientation.Horizontal
         )
-
-        splitter.addWidget(
-            plot_container
-        )
-
-        splitter.addWidget(
-            right
-        )
-
-        splitter.setStretchFactor(
-            0,
-            3,
-        )
-
-        splitter.setStretchFactor(
-            1,
-            2,
-        )
-
-        splitter.setSizes(
-            [
-                720,
-                430,
-            ]
-        )
+        splitter.addWidget(plot_container)
+        splitter.addWidget(right)
+        splitter.setStretchFactor(0, 3)
+        splitter.setStretchFactor(1, 2)
+        splitter.setSizes([720, 430])
 
         central = QWidget()
+        layout = QHBoxLayout(central)
+        layout.addWidget(splitter)
 
-        layout = QHBoxLayout(
-            central
+        self.setCentralWidget(central)
+
+    def _get_heatmap_parent(self):
+        """Return the HeatmapWindow parent when available."""
+        parent = self.parent()
+
+        if parent is not None and hasattr(
+            parent,
+            "canvas",
+        ):
+            return parent
+
+        return None
+
+    def _get_selected_fit_map(self):
+        """Return the fit map currently displayed in Window 2."""
+        heatmap_parent = self._get_heatmap_parent()
+
+        if heatmap_parent is not None:
+            return (
+                heatmap_parent.canvas
+                .get_selected_fit_result_map()
+            )
+
+        if self.application_dataset is not None:
+            return (
+                self.application_dataset
+                .fit_result_map
+            )
+
+        return None
+
+    def _is_pixel_masked(self) -> bool:
+        """Return whether the current pixel is masked."""
+        if self.application_dataset is None:
+            return False
+
+        masked_pixels = getattr(
+            self.application_dataset,
+            "masked_pixels",
+            None,
         )
 
-        layout.addWidget(
-            splitter
+        if masked_pixels is None:
+            return False
+
+        row = self.pixel_selection.row_index
+        column = (
+            self.pixel_selection.column_index
         )
 
-        self.setCentralWidget(
-            central
+        try:
+            return bool(
+                masked_pixels[row, column]
+            )
+        except (IndexError, TypeError):
+            return False
+
+    def _toggle_mask(self):
+        """Mask or unmask the current pixel."""
+        if self.application_dataset is None:
+            return
+
+        masked_pixels = getattr(
+            self.application_dataset,
+            "masked_pixels",
+            None,
         )
 
+        metadata = (
+            self.application_dataset
+            .spectral_dataset
+            .metadata
+        )
+
+        expected_shape = (
+            metadata.size_y,
+            metadata.size_x,
+        )
+
+        if (
+            masked_pixels is None
+            or np.asarray(masked_pixels).shape
+            != expected_shape
+        ):
+            masked_pixels = np.zeros(
+                expected_shape,
+                dtype=bool,
+            )
+
+            self.application_dataset.masked_pixels = (
+                masked_pixels
+            )
+
+        row = self.pixel_selection.row_index
+        column = (
+            self.pixel_selection.column_index
+        )
+
+        new_state = not bool(
+            masked_pixels[row, column]
+        )
+
+        masked_pixels[row, column] = new_state
+
+        self.refresh(self.pixel_selection)
+
+        heatmap_parent = self._get_heatmap_parent()
+
+        if heatmap_parent is not None:
+            heatmap_parent.canvas.render()
+
+        state = (
+            "masked"
+            if new_state
+            else "unmasked"
+        )
+
+        self.statusBar().showMessage(
+            f"Pixel row {row}, column {column} "
+            f"{state}."
+        )
+
+    def _restore_automatic_fit(self):
+        """Restore the original automatic fit and clear the mask."""
+        self._cancel_trial_fit()
+
+        self.pixel_selection = (
+            self.original_pixel_selection
+        )
+
+        if self.application_dataset is not None:
+            masked_pixels = getattr(
+                self.application_dataset,
+                "masked_pixels",
+                None,
+            )
+
+            if masked_pixels is not None:
+                row = (
+                    self.pixel_selection.row_index
+                )
+                column = (
+                    self.pixel_selection
+                    .column_index
+                )
+
+                try:
+                    masked_pixels[
+                        row, column
+                    ] = False
+                except (IndexError, TypeError):
+                    pass
+
+        self.refresh(self.pixel_selection)
+
+        heatmap_parent = self._get_heatmap_parent()
+
+        if heatmap_parent is not None:
+            heatmap_parent.canvas.render()
+
+        self.statusBar().showMessage(
+            "Automatic fit restored and pixel unmasked."
+        )
+
+    def _run_trial_fit(self):
+        """Run a trial refit using the current analysis settings."""
+        if self.application_dataset is None:
+            self.statusBar().showMessage(
+                "Application dataset is unavailable."
+            )
+            return
+
+        fit_settings = dict(
+            self.application_dataset.fit_settings
+            or {}
+        )
+
+        result = fit_single_spectrum(
+            self.spectral_axis,
+            np.asarray(
+                self.pixel_selection.raw_spectrum,
+                dtype=float,
+            ),
+            self.application_dataset.fit_model_name,
+            fit_settings,
+        )
+
+        residual = None
+
+        if result.fitted_curve is not None:
+            fitted = np.asarray(
+                result.fitted_curve,
+                dtype=float,
+            )
+
+            residual = np.full(
+                self.pixel_selection.raw_spectrum.shape,
+                np.nan,
+                dtype=float,
+            )
+
+            valid = (
+                np.isfinite(
+                    self.pixel_selection.raw_spectrum
+                )
+                & np.isfinite(fitted)
+            )
+
+            residual[valid] = (
+                self.pixel_selection.raw_spectrum[
+                    valid
+                ]
+                - fitted[valid]
+            )
+
+        trial_selection = PixelSelection(
+            row_index=(
+                self.pixel_selection.row_index
+            ),
+            column_index=(
+                self.pixel_selection.column_index
+            ),
+            x_position=(
+                self.pixel_selection.x_position
+            ),
+            y_position=(
+                self.pixel_selection.y_position
+            ),
+            raw_spectrum=(
+                self.pixel_selection.raw_spectrum
+            ),
+            fitted_spectrum=(
+                result.fitted_curve
+            ),
+            residual=residual,
+            fit_result=result,
+        )
+
+        self.trial_pixel_selection = trial_selection
+
+        self.refresh(trial_selection)
+
+        self.accept_trial_button.setEnabled(True)
+        self.cancel_trial_button.setEnabled(True)
+
+        self.statusBar().showMessage(
+            "Trial fit completed. "
+            "Accept or cancel the trial result."
+        )
+
+    def _accept_trial_fit(self):
+        """Store an accepted trial fit in the current result map."""
+        if self.trial_pixel_selection is None:
+            return
+
+        fit_map = self._get_selected_fit_map()
+
+        if fit_map is None:
+            self.statusBar().showMessage(
+                "No fit result map is available."
+            )
+            return
+
+        store_single_result(
+            self.trial_pixel_selection.fit_result,
+            self.trial_pixel_selection.row_index,
+            self.trial_pixel_selection.column_index,
+            fit_map,
+        )
+
+        self.original_pixel_selection = (
+            self.trial_pixel_selection
+        )
+        self.pixel_selection = (
+            self.trial_pixel_selection
+        )
+        self.trial_pixel_selection = None
+
+        self.accept_trial_button.setEnabled(False)
+        self.cancel_trial_button.setEnabled(False)
+
+        self.refresh(self.pixel_selection)
+
+        heatmap_parent = self._get_heatmap_parent()
+
+        if heatmap_parent is not None:
+            heatmap_parent.canvas.render()
+
+        self.statusBar().showMessage(
+            "Trial fit accepted and stored."
+        )
+
+    def _cancel_trial_fit(self):
+        """Cancel the trial fit and restore the previous result."""
+        if self.trial_pixel_selection is None:
+            return
+
+        self.trial_pixel_selection = None
+
+        self.accept_trial_button.setEnabled(False)
+        self.cancel_trial_button.setEnabled(False)
+
+        self.refresh(self.original_pixel_selection)
+
+        self.statusBar().showMessage(
+            "Trial fit cancelled; previous result restored."
+        )
 
     def copy_selected_parameters(self):
         """Copy selected parameter rows as tab-separated text."""
@@ -319,15 +592,12 @@ class PixelWindow(QMainWindow):
         for row in selected_rows:
             parameter_item = (
                 self.parameters_table.item(
-                    row,
-                    0,
+                    row, 0
                 )
             )
-
             value_item = (
                 self.parameters_table.item(
-                    row,
-                    1,
+                    row, 1
                 )
             )
 
@@ -336,7 +606,6 @@ class PixelWindow(QMainWindow):
                 if parameter_item is not None
                 else ""
             )
-
             value_text = (
                 value_item.text()
                 if value_item is not None
@@ -351,29 +620,19 @@ class PixelWindow(QMainWindow):
             "\n".join(copied_rows)
         )
 
-
-    def save_subplot_image(
-        self,
-        axes_index: int,
-    ):
+    def save_subplot_image(self, axes_index: int):
         """Save the requested Window 3 subplot through the image dialog."""
-        source_axes = self.canvas.axes[
-            axes_index
-        ]
+        source_axes = self.canvas.axes[axes_index]
 
         export_figure_object = Figure(
             figsize=(7, 4),
             layout="tight",
         )
 
-        FigureCanvasQTAgg(
-            export_figure_object
-        )
+        FigureCanvasQTAgg(export_figure_object)
 
         export_axes = (
-            export_figure_object.add_subplot(
-                111
-            )
+            export_figure_object.add_subplot(111)
         )
 
         for line in source_axes.lines:
@@ -393,30 +652,22 @@ class PixelWindow(QMainWindow):
         export_axes.set_xlim(
             source_axes.get_xlim()
         )
-
         export_axes.set_ylim(
             source_axes.get_ylim()
         )
-
         export_axes.set_title(
             source_axes.get_title(),
             fontweight="bold",
         )
-
         export_axes.set_xlabel("")
         export_axes.set_ylabel("")
-
-        export_axes.tick_params(
-            labelsize=9,
-        )
+        export_axes.tick_params(labelsize=9)
 
         for tick_label in (
             export_axes.get_xticklabels()
             + export_axes.get_yticklabels()
         ):
-            tick_label.set_fontweight(
-                "bold"
-            )
+            tick_label.set_fontweight("bold")
 
         handles, labels = (
             export_axes.get_legend_handles_labels()
@@ -433,7 +684,6 @@ class PixelWindow(QMainWindow):
             self,
             dpi=300,
         )
-
 
     def _selected_arrays(
         self,
@@ -456,13 +706,8 @@ class PixelWindow(QMainWindow):
             dtype=float,
         ).reshape(-1)
 
-        fitted_values = (
-            pixel.fitted_spectrum
-        )
-
-        residual_values = (
-            pixel.residual
-        )
+        fitted_values = pixel.fitted_spectrum
+        residual_values = pixel.residual
 
         if x_values.size != raw_values.size:
             raise RuntimeError(
@@ -476,14 +721,16 @@ class PixelWindow(QMainWindow):
                 np.nan,
                 dtype=float,
             )
-
         else:
             fitted_array = np.asarray(
                 fitted_values,
                 dtype=float,
             ).reshape(-1)
 
-            if fitted_array.size != x_values.size:
+            if (
+                fitted_array.size
+                != x_values.size
+            ):
                 raise RuntimeError(
                     "Spectral X and fitted-data arrays "
                     "have different lengths."
@@ -495,14 +742,16 @@ class PixelWindow(QMainWindow):
                 np.nan,
                 dtype=float,
             )
-
         else:
             residual_array = np.asarray(
                 residual_values,
                 dtype=float,
             ).reshape(-1)
 
-            if residual_array.size != x_values.size:
+            if (
+                residual_array.size
+                != x_values.size
+            ):
                 raise RuntimeError(
                     "Spectral X and residual arrays "
                     "have different lengths."
@@ -515,20 +764,15 @@ class PixelWindow(QMainWindow):
             residual_array,
         )
 
-
     def _roi_mask(
         self,
         x_values: np.ndarray,
         fitted_values: np.ndarray,
     ) -> np.ndarray:
         """Return the selected Window 1 ROI mask."""
-        fitted_mask = np.isfinite(
-            fitted_values
-        )
+        fitted_mask = np.isfinite(fitted_values)
 
-        if np.count_nonzero(
-            fitted_mask
-        ) >= 2:
+        if np.count_nonzero(fitted_mask) >= 2:
             return fitted_mask
 
         if self.application_dataset is not None:
@@ -540,7 +784,6 @@ class PixelWindow(QMainWindow):
             roi_minimum = fit_settings.get(
                 "roi_minimum"
             )
-
             roi_maximum = fit_settings.get(
                 "roi_maximum"
             )
@@ -553,7 +796,6 @@ class PixelWindow(QMainWindow):
                     float(roi_minimum),
                     float(roi_maximum),
                 )
-
                 upper = max(
                     float(roi_minimum),
                     float(roi_maximum),
@@ -564,9 +806,10 @@ class PixelWindow(QMainWindow):
                     & (x_values <= upper)
                 )
 
-                if np.count_nonzero(
-                    roi_mask
-                ) >= 2:
+                if (
+                    np.count_nonzero(roi_mask)
+                    >= 2
+                ):
                     return roi_mask
 
         fit_result = (
@@ -581,7 +824,6 @@ class PixelWindow(QMainWindow):
                 float(fit_result.fit_minimum),
                 float(fit_result.fit_maximum),
             )
-
             upper = max(
                 float(fit_result.fit_minimum),
                 float(fit_result.fit_maximum),
@@ -592,16 +834,16 @@ class PixelWindow(QMainWindow):
                 & (x_values <= upper)
             )
 
-            if np.count_nonzero(
-                local_mask
-            ) >= 2:
+            if (
+                np.count_nonzero(local_mask)
+                >= 2
+            ):
                 return local_mask
 
         return np.ones(
             x_values.shape,
             dtype=bool,
         )
-
 
     def _zoom_mask(
         self,
@@ -624,10 +866,7 @@ class PixelWindow(QMainWindow):
         peak_position = float(
             fit_result.peak_position
         )
-
-        fwhm = float(
-            fit_result.fwhm
-        )
+        fwhm = float(fit_result.fwhm)
 
         if (
             not np.isfinite(peak_position)
@@ -639,31 +878,23 @@ class PixelWindow(QMainWindow):
                 "for the zoomed export."
             )
 
-        x_min = (
-            peak_position
-            - 3.0 * fwhm
-        )
-
-        x_max = (
-            peak_position
-            + 3.0 * fwhm
-        )
+        x_min = peak_position - 3.0 * fwhm
+        x_max = peak_position + 3.0 * fwhm
 
         zoom_mask = (
             (x_values >= x_min)
             & (x_values <= x_max)
         )
 
-        if np.count_nonzero(
-            zoom_mask
-        ) < 2:
+        if (
+            np.count_nonzero(zoom_mask) < 2
+        ):
             raise RuntimeError(
                 "The selected peak's zoomed range "
                 "contains too few data points."
             )
 
         return zoom_mask
-
 
     def _selected_peak_label(self) -> str:
         """Return the current selected peak label if one is available."""
@@ -690,17 +921,15 @@ class PixelWindow(QMainWindow):
             )
 
         if (
-            0 <= selected_peak_index
+            0
+            <= selected_peak_index
             < len(peak_labels)
         ):
             return peak_labels[
                 selected_peak_index
             ]
 
-        return (
-            f"Peak {selected_peak_index + 1}"
-        )
-
+        return f"Peak {selected_peak_index + 1}"
 
     def _write_spectrum_csv(
         self,
@@ -729,15 +958,29 @@ class PixelWindow(QMainWindow):
         dataset = (
             application_dataset.spectral_dataset
         )
-
         metadata = dataset.metadata
 
         fit_settings = dict(
-            application_dataset.fit_settings
-            or {}
+            application_dataset.fit_settings or {}
         )
 
         peak_label = self._selected_peak_label()
+
+        calibration_state = (
+            "calibrated"
+            if application_dataset.is_calibrated
+            else "raw"
+        )
+
+        mask_state = (
+            "masked"
+            if self._is_pixel_masked()
+            else "not masked"
+        )
+
+        error_message = (
+            fit_result.error_message or ""
+        )
 
         metadata_lines = [
             f"# 2D Spectral Map Plotter {export_title}",
@@ -771,6 +1014,9 @@ class PixelWindow(QMainWindow):
             f"# Peak fitting model: {application_dataset.fit_model_name}",
             f"# Baseline type: {fit_settings.get('baseline_type', 'Unknown')}",
             f"# Fit status: {fit_result.fit_status}",
+            f"# Calibration state: {calibration_state}",
+            f"# Mask state: {mask_state}",
+            f"# Review message: {error_message}",
             f"# Detected peak position: {fit_result.detected_peak_position} {metadata.x_axis_unit}",
             f"# Fitted peak position: {fit_result.peak_position} {metadata.x_axis_unit}",
             f"# Peak amplitude: {fit_result.peak_amplitude} {metadata.data_unit}",
@@ -796,13 +1042,9 @@ class PixelWindow(QMainWindow):
                 encoding="utf-8-sig",
             ) as handle:
                 for line in metadata_lines:
-                    handle.write(
-                        f"{line}\n"
-                    )
+                    handle.write(f"{line}\n")
 
-                handle.write(
-                    "\n\n\n"
-                )
+                handle.write("\n\n\n")
 
                 writer = csv.writer(
                     handle,
@@ -860,7 +1102,6 @@ class PixelWindow(QMainWindow):
                 f"to {output_path}."
             ) from exc
 
-
     def export_zoomed_spectrum_csv(self):
         """Export selected peak at fitted position ± 3 FWHM."""
         if self.application_dataset is None:
@@ -876,9 +1117,7 @@ class PixelWindow(QMainWindow):
             residual_values,
         ) = self._selected_arrays()
 
-        zoom_mask = self._zoom_mask(
-            x_values
-        )
+        zoom_mask = self._zoom_mask(x_values)
 
         if not np.any(
             np.isfinite(
@@ -892,28 +1131,26 @@ class PixelWindow(QMainWindow):
 
         pixel = self.pixel_selection
 
-        output_path, _ = QFileDialog.getSaveFileName(
-            self,
-            "Export zoomed spectrum CSV",
-            (
-                f"pixel_r{pixel.row_index}"
-                f"_c{pixel.column_index}"
-                "_zoomed_spectrum.csv"
-            ),
-            "CSV files (*.csv)",
+        output_path, _ = (
+            QFileDialog.getSaveFileName(
+                self,
+                "Export zoomed spectrum CSV",
+                (
+                    f"pixel_r{pixel.row_index}"
+                    f"_c{pixel.column_index}"
+                    "_zoomed_spectrum.csv"
+                ),
+                "CSV files (*.csv)",
+            )
         )
 
         if not output_path:
             return
 
-        path = Path(
-            output_path
-        )
+        path = Path(output_path)
 
         if path.suffix.lower() != ".csv":
-            path = path.with_suffix(
-                ".csv"
-            )
+            path = path.with_suffix(".csv")
 
         fit_result = pixel.fit_result
 
@@ -921,7 +1158,6 @@ class PixelWindow(QMainWindow):
             float(fit_result.peak_position)
             - 3.0 * float(fit_result.fwhm)
         )
-
         x_max = (
             float(fit_result.peak_position)
             + 3.0 * float(fit_result.fwhm)
@@ -940,7 +1176,6 @@ class PixelWindow(QMainWindow):
                 f"{x_max:.8g}"
             ),
         )
-
 
     def export_full_spectrum_csv(self):
         """Export Window 1 ROI with raw, selected-peak fit, and residual."""
@@ -962,9 +1197,9 @@ class PixelWindow(QMainWindow):
             fitted_values,
         )
 
-        if np.count_nonzero(
-            roi_mask
-        ) < 2:
+        if (
+            np.count_nonzero(roi_mask) < 2
+        ):
             raise RuntimeError(
                 "The selected ROI contains too few "
                 "spectral data points."
@@ -972,32 +1207,28 @@ class PixelWindow(QMainWindow):
 
         pixel = self.pixel_selection
 
-        output_path, _ = QFileDialog.getSaveFileName(
-            self,
-            "Export ROI fitted spectrum CSV",
-            (
-                f"pixel_r{pixel.row_index}"
-                f"_c{pixel.column_index}"
-                "_roi_fitted_spectrum.csv"
-            ),
-            "CSV files (*.csv)",
+        output_path, _ = (
+            QFileDialog.getSaveFileName(
+                self,
+                "Export ROI fitted spectrum CSV",
+                (
+                    f"pixel_r{pixel.row_index}"
+                    f"_c{pixel.column_index}"
+                    "_roi_fitted_spectrum.csv"
+                ),
+                "CSV files (*.csv)",
+            )
         )
 
         if not output_path:
             return
 
-        path = Path(
-            output_path
-        )
+        path = Path(output_path)
 
         if path.suffix.lower() != ".csv":
-            path = path.with_suffix(
-                ".csv"
-            )
+            path = path.with_suffix(".csv")
 
-        roi_x = x_values[
-            roi_mask
-        ]
+        roi_x = x_values[roi_mask]
 
         self._write_spectrum_csv(
             path,
@@ -1013,17 +1244,34 @@ class PixelWindow(QMainWindow):
             ),
         )
 
-
     def show_pixel_information(
         self,
         pixel_selection,
     ):
-        """Display array indices, physical coordinates, and fit status."""
+        """Display coordinates, fit status, calibration, and mask state."""
+        calibration_state = (
+            "calibrated"
+            if (
+                self.application_dataset
+                is not None
+                and self.application_dataset.is_calibrated
+            )
+            else "raw"
+        )
+
+        mask_state = (
+            "masked"
+            if self._is_pixel_masked()
+            else "not masked"
+        )
+
         self.info_label.setText(
             f"Row: {pixel_selection.row_index}<br>"
             f"Column: {pixel_selection.column_index}<br>"
             f"X: {pixel_selection.x_position:.6g}<br>"
-            f"Y: {pixel_selection.y_position:.6g}"
+            f"Y: {pixel_selection.y_position:.6g}<br>"
+            f"Axis: {calibration_state}<br>"
+            f"Mask: {mask_state}"
         )
 
         self.status_label.setText(
@@ -1031,11 +1279,20 @@ class PixelWindow(QMainWindow):
             f"{pixel_selection.fit_result.fit_status}"
         )
 
+        review_message = (
+            pixel_selection.fit_result.error_message
+        )
 
-    def show_fit_parameters(
-        self,
-        fit_result,
-    ):
+        if review_message:
+            self.review_label.setText(
+                f"Review: {review_message}"
+            )
+        else:
+            self.review_label.setText(
+                "Review: no rejection message."
+            )
+
+    def show_fit_parameters(self, fit_result):
         """Populate the parameter table for the selected peak."""
         rows = [
             (
@@ -1050,40 +1307,26 @@ class PixelWindow(QMainWindow):
                 "Peak intensity",
                 fit_result.peak_intensity,
             ),
-            (
-                "FWHM",
-                fit_result.fwhm,
-            ),
-            (
-                "Peak area",
-                fit_result.peak_area,
-            ),
+            ("FWHM", fit_result.fwhm),
+            ("Peak area", fit_result.peak_area),
             (
                 "Fit residual",
                 fit_result.fit_residual,
             ),
-            (
-                "R²",
-                fit_result.r_squared,
-            ),
+            ("R²", fit_result.r_squared),
         ]
 
         self.parameters_table.setRowCount(
             len(rows)
         )
 
-        for row, (
-            name,
-            value,
-        ) in enumerate(
+        for row, (name, value) in enumerate(
             rows
         ):
             self.parameters_table.setItem(
                 row,
                 0,
-                QTableWidgetItem(
-                    name
-                ),
+                QTableWidgetItem(name),
             )
 
             display = (
@@ -1095,40 +1338,35 @@ class PixelWindow(QMainWindow):
             self.parameters_table.setItem(
                 row,
                 1,
-                QTableWidgetItem(
-                    display
-                ),
+                QTableWidgetItem(display),
             )
-
 
     def show_no_peak_message(
         self,
         fit_status: str,
     ):
         """Show a clear message when no valid peak was detected."""
-        self.status_label.setText(
-            "No valid peak detected for this pixel "
-            f"({fit_status})."
-        )
+        if fit_status == "calibration_unavailable":
+            message = (
+                "Calibration was not accepted for this pixel, "
+                "so no target-peak fit was attempted."
+            )
+        else:
+            message = (
+                "No valid target peak detected for this pixel "
+                f"({fit_status})."
+            )
 
+        self.status_label.setText(message)
 
-    def refresh(
-        self,
-        pixel_selection,
-    ):
+    def refresh(self, pixel_selection):
         """Refresh the plot and details for another selected pixel."""
-        self.pixel_selection = (
-            pixel_selection
-        )
+        self.pixel_selection = pixel_selection
 
-        self.canvas.plot_pixel(
-            pixel_selection
-        )
-
+        self.canvas.plot_pixel(pixel_selection)
         self.show_pixel_information(
             pixel_selection
         )
-
         self.show_fit_parameters(
             pixel_selection.fit_result
         )

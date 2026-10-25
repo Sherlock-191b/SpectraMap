@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-
 import numpy as np
 
 from PySide6.QtCore import Qt, QThread
@@ -57,22 +56,13 @@ from .workers import (
 class MainWindow(QMainWindow):
     """Coordinate import, validation, preview, fitting, and heatmaps."""
 
-    def __init__(
-        self,
-        parent=None,
-    ):
-        super().__init__(
-            parent
-        )
+    def __init__(self, parent=None):
+        super().__init__(parent)
 
         self.setWindowTitle(
             "2D Spectral Map Plotter"
         )
-
-        self.resize(
-            1200,
-            750,
-        )
+        self.resize(1200, 750)
 
         self.current_dataset = None
         self.calibrated_dataset = None
@@ -89,26 +79,18 @@ class MainWindow(QMainWindow):
 
         self._create_ui()
 
-
     def _create_ui(self):
         """Create the workflow sidebar and preview."""
-        self.import_panel = ImportPanel(
-            self
-        )
-
-        self.preview_panel = InitialPreviewPanel(
-            self
-        )
+        self.import_panel = ImportPanel(self)
+        self.preview_panel = InitialPreviewPanel(self)
 
         # Import and validation.
         self.import_panel.auto_detection_requested.connect(
             self.start_auto_detection
         )
-
         self.import_panel.files_changed.connect(
             self.on_manual_file_changed
         )
-
         self.import_panel.generate_requested.connect(
             self.on_generate_heatmap_clicked
         )
@@ -117,15 +99,12 @@ class MainWindow(QMainWindow):
         self.import_panel.representative_mode_changed.connect(
             self.preview_panel.set_representative_mode
         )
-
         self.preview_panel.representative_mode_changed.connect(
             self.on_representative_mode_changed
         )
-
         self.preview_panel.pixel_selected.connect(
             self.import_panel.set_selected_pixel_mode
         )
-
         self.preview_panel.pixel_selected.connect(
             self.on_representative_pixel_selected
         )
@@ -134,19 +113,15 @@ class MainWindow(QMainWindow):
         self.import_panel.roi_values_changed.connect(
             self.on_roi_values_changed
         )
-
         self.import_panel.roi_show_requested.connect(
             self.on_roi_show_requested
         )
-
         self.import_panel.roi_undo_requested.connect(
             self.on_roi_undo_requested
         )
-
         self.preview_panel.roi_changed.connect(
             self.on_preview_roi_changed
         )
-
         self.preview_panel.roi_cleared.connect(
             self.on_preview_roi_cleared
         )
@@ -155,44 +130,43 @@ class MainWindow(QMainWindow):
         self.import_panel.peak_detection_requested.connect(
             self.on_peak_detection_requested
         )
-
         self.import_panel.peak_clear_requested.connect(
             self.on_peak_clear_requested
         )
-
         self.import_panel.peak_remove_requested.connect(
             self.on_peak_remove_requested
         )
-
         self.import_panel.peak_approval_changed.connect(
             self.on_peak_approval_changed
         )
-
         self.import_panel.peak_manual_add_requested.connect(
             self.on_peak_manual_add_requested
         )
-
         self.preview_panel.peak_clicked.connect(
             self.on_manual_peak_clicked
+        )
+
+        # Single-target selection.
+        self.import_panel.target_peak_changed.connect(
+            self.on_target_peak_changed
         )
 
         # Calibration.
         self.import_panel.calibration_method_changed.connect(
             self.on_calibration_method_changed
         )
-
         self.import_panel.known_reference_changed.connect(
             self.on_known_reference_changed
         )
-
         self.import_panel.known_reference_value_changed.connect(
             self.on_known_reference_value_changed
         )
-
+        self.import_panel.reference_range_changed.connect(
+            self.on_reference_range_changed
+        )
         self.import_panel.calibration_apply_requested.connect(
             self.on_apply_calibration
         )
-
         self.import_panel.calibration_clear_requested.connect(
             self.on_clear_calibration
         )
@@ -201,57 +175,19 @@ class MainWindow(QMainWindow):
             Qt.Orientation.Horizontal,
             self,
         )
-
-        splitter.setChildrenCollapsible(
-            False
-        )
-
-        splitter.addWidget(
-            self.import_panel
-        )
-
-        splitter.addWidget(
-            self.preview_panel
-        )
-
-        splitter.setStretchFactor(
-            0,
-            0,
-        )
-
-        splitter.setStretchFactor(
-            1,
-            1,
-        )
-
-        splitter.setSizes(
-            [
-                360,
-                840,
-            ]
-        )
+        splitter.setChildrenCollapsible(False)
+        splitter.addWidget(self.import_panel)
+        splitter.addWidget(self.preview_panel)
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([420, 780])
 
         central = QWidget()
+        layout = QHBoxLayout(central)
+        layout.setContentsMargins(4, 4, 4, 4)
+        layout.addWidget(splitter)
 
-        layout = QHBoxLayout(
-            central
-        )
-
-        layout.setContentsMargins(
-            4,
-            4,
-            4,
-            4,
-        )
-
-        layout.addWidget(
-            splitter
-        )
-
-        self.setCentralWidget(
-            central
-        )
-
+        self.setCentralWidget(central)
 
     # ------------------------------------------------------
     # Progress handling
@@ -264,10 +200,7 @@ class MainWindow(QMainWindow):
             self.progress_dialog.deleteLater()
             self.progress_dialog = None
 
-        self.import_panel.setEnabled(
-            True
-        )
-
+        self.import_panel.setEnabled(True)
 
     def _close_auto_detection_progress(self):
         """Close auto-detection progress."""
@@ -276,23 +209,15 @@ class MainWindow(QMainWindow):
             self.auto_detection_progress.deleteLater()
             self.auto_detection_progress = None
 
-        self.import_panel.setEnabled(
-            True
-        )
-
+        self.import_panel.setEnabled(True)
 
     # ------------------------------------------------------
     # Automatic file detection
     # ------------------------------------------------------
 
-    def start_auto_detection(
-        self,
-        folder_path: str,
-    ):
+    def start_auto_detection(self, folder_path: str):
         """Detect the three input files in a background thread."""
-        self.import_panel.setEnabled(
-            False
-        )
+        self.import_panel.setEnabled(False)
 
         self.auto_detection_progress = QProgressDialog(
             "Uploading data from folder...",
@@ -301,37 +226,19 @@ class MainWindow(QMainWindow):
             0,
             self,
         )
-
         self.auto_detection_progress.setWindowTitle(
             "Auto Upload"
         )
-
         self.auto_detection_progress.setWindowModality(
             Qt.WindowModality.WindowModal
         )
-
-        self.auto_detection_progress.setCancelButton(
-            None
-        )
-
-        self.auto_detection_progress.setMinimumDuration(
-            0
-        )
-
-        self.auto_detection_progress.setAutoClose(
-            False
-        )
-
-        self.auto_detection_progress.setAutoReset(
-            False
-        )
-
+        self.auto_detection_progress.setCancelButton(None)
+        self.auto_detection_progress.setMinimumDuration(0)
+        self.auto_detection_progress.setAutoClose(False)
+        self.auto_detection_progress.setAutoReset(False)
         self.auto_detection_progress.show()
 
-        self._detection_thread = QThread(
-            self
-        )
-
+        self._detection_thread = QThread(self)
         self._detection_worker = FileDetectionWorker(
             folder_path
         )
@@ -343,46 +250,32 @@ class MainWindow(QMainWindow):
         self._detection_thread.started.connect(
             self._detection_worker.run
         )
-
         self._detection_worker.completed.connect(
             self.on_auto_detection_completed
         )
-
         self._detection_worker.completed.connect(
             self._close_auto_detection_progress
         )
-
         self._detection_worker.failed.connect(
             self._on_auto_detection_failed
         )
-
         self._detection_worker.completed.connect(
             self._detection_thread.quit
         )
-
         self._detection_worker.failed.connect(
             self._detection_thread.quit
         )
-
         self._detection_thread.finished.connect(
             self._detection_worker.deleteLater
         )
-
         self._detection_thread.finished.connect(
             self._detection_thread.deleteLater
         )
 
-        self._threads.append(
-            self._detection_thread
-        )
-
+        self._threads.append(self._detection_thread)
         self._detection_thread.start()
 
-
-    def _on_auto_detection_failed(
-        self,
-        message: str,
-    ):
+    def _on_auto_detection_failed(self, message: str):
         """Handle automatic file-detection failure."""
         self._close_auto_detection_progress()
 
@@ -392,11 +285,7 @@ class MainWindow(QMainWindow):
             message,
         )
 
-
-    def on_auto_detection_completed(
-        self,
-        result,
-    ):
+    def on_auto_detection_completed(self, result):
         """Update file rows from automatic detection."""
         if result.header_path:
             self.import_panel.file_paths[
@@ -433,16 +322,11 @@ class MainWindow(QMainWindow):
 
         if result.warnings:
             self.import_panel.validation_label.setText(
-                "<br>".join(
-                    result.warnings
-                )
+                "<br>".join(result.warnings)
             )
 
-        if all(
-            self.import_panel.file_paths.values()
-        ):
+        if all(self.import_panel.file_paths.values()):
             self.on_manual_file_changed()
-
 
     # ------------------------------------------------------
     # Import and validation
@@ -450,28 +334,16 @@ class MainWindow(QMainWindow):
 
     def on_manual_file_changed(self):
         """Load selected files and validate their structure."""
-        paths = (
-            self.import_panel.file_paths
-        )
+        paths = self.import_panel.file_paths
 
-        if not all(
-            paths.values()
-        ):
+        if not all(paths.values()):
             self.import_panel.update_generate_button_state()
             return
 
         try:
-            metadata = parse_header(
-                paths["header"]
-            )
-
-            x_values = load_x_axis(
-                paths["x"]
-            )
-
-            y_values = load_y_data(
-                paths["y"]
-            )
+            metadata = parse_header(paths["header"])
+            x_values = load_x_axis(paths["x"])
+            y_values = load_y_data(paths["y"])
 
             report = validate_dataset(
                 metadata,
@@ -495,16 +367,13 @@ class MainWindow(QMainWindow):
 
             self.import_panel.update_generate_button_state()
 
-
     def on_validation_completed(
         self,
         report,
         metadata=None,
     ):
         """Update validation and load valid data into the preview."""
-        self.current_validation_report = (
-            report
-        )
+        self.current_validation_report = report
 
         self.import_panel.update_validation_summary(
             report
@@ -521,17 +390,10 @@ class MainWindow(QMainWindow):
             return
 
         try:
-            paths = (
-                self.import_panel.file_paths
-            )
+            paths = self.import_panel.file_paths
 
-            x_values = load_x_axis(
-                paths["x"]
-            )
-
-            y_values = load_y_data(
-                paths["y"]
-            )
+            x_values = load_x_axis(paths["x"])
+            y_values = load_y_data(paths["y"])
 
             spectra = reshape_y_data(
                 y_values,
@@ -552,28 +414,17 @@ class MainWindow(QMainWindow):
                         metadata.size_x,
                         dtype=float,
                     ),
-                    (
-                        metadata.size_y,
-                        1,
-                    ),
+                    (metadata.size_y, 1),
                 ),
                 y_coordinates=np.tile(
                     np.arange(
                         metadata.size_y,
                         dtype=float,
-                    ).reshape(
-                        -1,
-                        1,
-                    ),
-                    (
-                        1,
-                        metadata.size_x,
-                    ),
+                    ).reshape(-1, 1),
+                    (1, metadata.size_x),
                 ),
                 source_files={
-                    "header": paths[
-                        "header"
-                    ],
+                    "header": paths["header"],
                     "x": paths["x"],
                     "y": paths["y"],
                 },
@@ -593,35 +444,27 @@ class MainWindow(QMainWindow):
             self.calibration_result = None
             self.calibrated_dataset = None
 
-            x_min = float(
-                np.min(x_values)
-            )
-
-            x_max = float(
-                np.max(x_values)
-            )
+            x_min = float(np.min(x_values))
+            x_max = float(np.max(x_values))
 
             self.import_panel.enable_roi_controls(
                 x_min,
                 x_max,
             )
-
             self.import_panel.set_roi_limits(
                 x_min,
                 x_max,
             )
-
             self.import_panel.enable_peak_detection(
                 False
             )
 
+            # Calibration is optional and independent of peak detection.
             self.import_panel.enable_calibration_controls(
-                False
+                True
             )
 
-            self.import_panel.set_workflow_status(
-                "Dataset valid. Select and show an ROI."
-            )
+            self._update_workflow_summary()
 
             self.statusBar().showMessage(
                 "Validated dataset loaded into preview."
@@ -640,7 +483,6 @@ class MainWindow(QMainWindow):
                 "Preview creation failed."
             )
 
-
     def _reset_workflow_controls(self):
         """Reset dependent controls after invalid or cleared data."""
         self.spectral_roi.clear()
@@ -648,32 +490,16 @@ class MainWindow(QMainWindow):
         self.calibrated_dataset = None
 
         self.import_panel.disable_roi_controls()
-
-        self.import_panel.enable_peak_detection(
-            False
-        )
-
-        self.import_panel.set_detected_peaks(
-            []
-        )
-
-        self.import_panel.set_reference_peak_candidates(
-            []
-        )
-
-        self.import_panel.enable_calibration_controls(
-            False
-        )
-
+        self.import_panel.enable_peak_detection(False)
+        self.import_panel.set_detected_peaks([])
+        self.import_panel.set_reference_peak_candidates([])
+        self.import_panel.enable_calibration_controls(False)
 
     # ------------------------------------------------------
     # Representative spectrum
     # ------------------------------------------------------
 
-    def on_representative_mode_changed(
-        self,
-        mode: str,
-    ):
+    def on_representative_mode_changed(self, mode: str):
         """Report the active representative-spectrum source."""
         labels = {
             "mean": "Mean spectrum",
@@ -686,7 +512,6 @@ class MainWindow(QMainWindow):
             f"{labels.get(mode, mode)}"
         )
 
-
     def on_representative_pixel_selected(
         self,
         row: int,
@@ -697,7 +522,6 @@ class MainWindow(QMainWindow):
             "Representative pixel selected: "
             f"row {row}, column {column}"
         )
-
 
     def _get_representative_spectrum(self):
         """Return the active representative X/Y spectrum."""
@@ -711,40 +535,23 @@ class MainWindow(QMainWindow):
                 "Load a valid dataset first."
             )
 
-        x_values = (
-            preview.current_spectral_axis
-        )
-
-        spectra = (
-            preview.current_spectra
-        )
-
-        mode = (
-            preview.representative_mode
-        )
+        x_values = preview.current_spectral_axis
+        spectra = preview.current_spectra
+        mode = preview.representative_mode
 
         if mode == "mean":
             y_values = np.nanmean(
                 spectra,
                 axis=(0, 1),
             )
-
         elif mode == "selected_pixel":
             if preview.selected_pixel is None:
                 raise ValueError(
                     "Select a representative pixel."
                 )
 
-            row, column = (
-                preview.selected_pixel
-            )
-
-            y_values = spectra[
-                row,
-                column,
-                :,
-            ]
-
+            row, column = preview.selected_pixel
+            y_values = spectra[row, column, :]
         else:
             y_values = np.nanmedian(
                 spectra,
@@ -755,7 +562,6 @@ class MainWindow(QMainWindow):
             np.asarray(x_values),
             np.asarray(y_values),
         )
-
 
     def _get_current_roi_spectrum(self):
         """Return the representative spectrum inside the ROI."""
@@ -779,9 +585,7 @@ class MainWindow(QMainWindow):
             & (x_values <= end)
         )
 
-        if int(
-            np.count_nonzero(mask)
-        ) < 3:
+        if int(np.count_nonzero(mask)) < 3:
             raise ValueError(
                 "The ROI must contain at least "
                 "three spectral points."
@@ -792,60 +596,76 @@ class MainWindow(QMainWindow):
             y_values[mask],
         )
 
-
     # ------------------------------------------------------
     # ROI callbacks
     # ------------------------------------------------------
+
+    def _filter_peaks_to_roi(
+        self,
+        start: float,
+        end: float,
+    ):
+        """Retain detected peaks inside the applied ROI and renumber them."""
+        peaks = list(
+            self.preview_panel.detected_peaks
+        )
+
+        retained = [
+            peak
+            for peak in peaks
+            if start <= peak.x_position <= end
+        ]
+
+        retained.sort(
+            key=lambda peak: peak.x_position
+        )
+
+        for number, peak in enumerate(
+            retained,
+            start=1,
+        ):
+            peak.peak_id = number
+
+        removed_count = len(peaks) - len(
+            retained
+        )
+
+        self.preview_panel.set_detected_peaks(
+            retained
+        )
+        self.import_panel.set_detected_peaks(
+            retained
+        )
+        self.import_panel.set_reference_peak_candidates(
+            retained
+        )
+
+        return retained, removed_count
 
     def on_roi_values_changed(
         self,
         start: float,
         end: float,
     ):
-        """Update ROI values only; preview updates on Show ROI."""
+        """Show pending ROI boundaries without resetting zoom or clearing peaks."""
         self.preview_panel.set_pending_roi(
             start,
             end,
         )
 
-        self.preview_panel.set_detected_peaks(
-            []
-        )
-
-        self.import_panel.set_detected_peaks(
-            []
-        )
-
-        self.import_panel.set_reference_peak_candidates(
-            []
-        )
-
-        self.import_panel.enable_calibration_controls(
-            False
-        )
-
-        self.calibration_result = None
-        self.calibrated_dataset = None
-
         self.statusBar().showMessage(
-            "ROI values changed; click Show ROI to apply."
+            "ROI values changed; click Show ROI to apply. "
+            "Current zoom, peaks, and calibration are retained."
         )
-
 
     def on_roi_show_requested(
         self,
         start: float,
         end: float,
     ):
-        """Apply and store the selected ROI."""
-        self.spectral_roi.start = float(
-            start
-        )
-
-        self.spectral_roi.end = float(
-            end
-        )
-
+        """Apply and store the selected ROI while retaining inside peaks."""
+        self.spectral_roi.start = float(start)
+        self.spectral_roi.end = float(end)
         self.spectral_roi.active = True
 
         self.preview_panel.set_roi(
@@ -854,115 +674,68 @@ class MainWindow(QMainWindow):
             emit_signal=False,
         )
 
-        self.import_panel.set_roi_limits(
-            start,
-            end,
+        self.import_panel.set_roi_limits(start, end)
+        self.import_panel.enable_peak_detection(True)
+
+        retained, removed_count = (
+            self._filter_peaks_to_roi(start, end)
         )
 
-        self.import_panel.enable_peak_detection(
-            True
-        )
+        if removed_count:
+            peak_message = (
+                f"{len(retained)} peak(s) retained; "
+                f"{removed_count} outside ROI removed."
+            )
+        else:
+            peak_message = (
+                f"{len(retained)} peak(s) retained."
+            )
 
-        self.preview_panel.set_detected_peaks(
-            []
-        )
-
-        self.import_panel.set_detected_peaks(
-            []
-        )
-
-        self.import_panel.set_reference_peak_candidates(
-            []
-        )
-
-        self.import_panel.enable_calibration_controls(
-            False
-        )
-
-        self.calibration_result = None
-        self.calibrated_dataset = None
+        self._update_workflow_summary()
 
         self.import_panel.set_workflow_status(
-            "ROI active. Adjust detection settings and detect peaks."
+            "ROI active. Detect peaks or generate a heat map."
         )
 
         self.statusBar().showMessage(
             f"ROI displayed: "
-            f"{start:.6g} to {end:.6g}"
+            f"{start:.6g} to {end:.6g}. "
+            f"{peak_message} "
+            "Calibration is retained."
         )
-
 
     def on_roi_undo_requested(self):
-        """Clear the ROI and dependent peak/calibration state."""
+        """Clear the ROI and dependent peak state; retain calibration."""
         self.spectral_roi.clear()
-        self.calibration_result = None
 
         self.preview_panel.clear_roi()
+        self.preview_panel.set_detected_peaks([])
 
-        self.preview_panel.set_detected_peaks(
-            []
-        )
+        self.import_panel.set_detected_peaks([])
+        self.import_panel.set_reference_peak_candidates([])
+        self.import_panel.enable_peak_detection(False)
 
-        self.import_panel.set_detected_peaks(
-            []
-        )
-
-        self.import_panel.set_reference_peak_candidates(
-            []
-        )
-
-        self.import_panel.enable_peak_detection(
-            False
-        )
-
-        self.import_panel.enable_calibration_controls(
-            False
-        )
+        self._update_workflow_summary()
 
         self.statusBar().showMessage(
-            "ROI cleared."
+            "ROI cleared. Calibration is retained."
         )
-
 
     def on_preview_roi_changed(
         self,
         start: float,
         end: float,
     ):
-        """Synchronize state after plot-boundary dragging."""
-        self.spectral_roi.start = float(
-            start
-        )
-
-        self.spectral_roi.end = float(
-            end
-        )
-
+        """Synchronize state after plot-boundary dragging while retaining inside peaks."""
+        self.spectral_roi.start = float(start)
+        self.spectral_roi.end = float(end)
         self.spectral_roi.active = True
 
-        self.import_panel.set_roi_limits(
-            start,
-            end,
-        )
+        self.import_panel.set_roi_limits(start, end)
 
-        self.preview_panel.set_detected_peaks(
-            []
+        retained, removed_count = (
+            self._filter_peaks_to_roi(start, end)
         )
-
-        self.import_panel.set_detected_peaks(
-            []
-        )
-
-        self.import_panel.set_reference_peak_candidates(
-            []
-        )
-
-        self.import_panel.enable_calibration_controls(
-            False
-        )
-
-        self.calibration_result = None
-        self.calibrated_dataset = None
 
         if self.current_dataset is not None:
             x_values = (
@@ -983,88 +756,65 @@ class MainWindow(QMainWindow):
                 self.import_panel.enable_peak_detection(
                     True
                 )
-
-                self.import_panel.set_workflow_status(
-                    "ROI active. Adjust detection settings and detect peaks."
-                )
-
             else:
                 self.import_panel.enable_peak_detection(
                     False
                 )
 
-        self.statusBar().showMessage(
-            "ROI changed; detected peaks cleared."
-        )
+        self._update_workflow_summary()
 
+        if removed_count:
+            message = (
+                "ROI changed; "
+                f"{removed_count} peak(s) outside the ROI removed. "
+                "Calibration is retained."
+            )
+        else:
+            message = (
+                "ROI changed; detected peaks retained. "
+                "Calibration is retained."
+            )
+
+        self.statusBar().showMessage(message)
 
     def on_preview_roi_cleared(self):
         """Synchronize state after the preview clears its ROI."""
         self.spectral_roi.clear()
-        self.calibration_result = None
-        self.calibrated_dataset = None
 
-        self.preview_panel.set_detected_peaks(
-            []
-        )
+        self.preview_panel.set_detected_peaks([])
+        self.import_panel.set_detected_peaks([])
+        self.import_panel.set_reference_peak_candidates([])
+        self.import_panel.enable_peak_detection(False)
 
-        self.import_panel.set_detected_peaks(
-            []
-        )
-
-        self.import_panel.set_reference_peak_candidates(
-            []
-        )
-
-        self.import_panel.enable_peak_detection(
-            False
-        )
-
-        self.import_panel.enable_calibration_controls(
-            False
-        )
-
+        self._update_workflow_summary()
 
     # ------------------------------------------------------
     # Peak detection and editing
     # ------------------------------------------------------
 
-    def on_peak_detection_requested(
-        self,
-        settings: dict,
-    ):
+    def on_peak_detection_requested(self, settings: dict):
         """Detect editable peaks in the representative ROI."""
         try:
             x_roi, y_roi = (
                 self._get_current_roi_spectrum()
             )
 
-            y_min = float(
-                np.min(y_roi)
-            )
-
-            y_max = float(
-                np.max(y_roi)
-            )
-
+            y_min = float(np.min(y_roi))
+            y_max = float(np.max(y_roi))
             y_range = max(
                 y_max - y_min,
                 np.finfo(float).eps,
             )
 
             minimum_prominence = (
-                settings[
-                    "prominence_fraction"
-                ]
+                settings["prominence_fraction"]
                 * y_range
             )
 
             peaks = detect_roi_peaks(
                 x_roi,
                 y_roi,
-                minimum_prominence=(
-                    minimum_prominence
-                ),
+                minimum_prominence=minimum_prominence,
                 minimum_distance_points=(
                     settings[
                         "minimum_distance_points"
@@ -1085,24 +835,20 @@ class MainWindow(QMainWindow):
             self.preview_panel.set_detected_peaks(
                 peaks
             )
-
-            self.import_panel.set_detected_peaks(
-                peaks
-            )
-
+            self.import_panel.set_detected_peaks(peaks)
             self.import_panel.set_reference_peak_candidates(
                 peaks
             )
 
             self.import_panel.enable_calibration_controls(
-                any(
-                    peak.approved
-                    for peak in peaks
-                )
+                True
             )
 
+            self._update_workflow_summary()
+
             self.import_panel.set_workflow_status(
-                "Peaks detected. Approve the peaks needed for tracking."
+                "Peaks detected. Select a target or generate "
+                "using the strongest ROI peak."
             )
 
             self.statusBar().showMessage(
@@ -1116,35 +862,20 @@ class MainWindow(QMainWindow):
                 str(exc),
             )
 
-
     def on_peak_clear_requested(self):
-        """Clear detected peaks and calibration candidates."""
+        """Clear detected peaks and target selection."""
         self.preview_panel.clear_detected_peaks()
 
-        self.import_panel.set_detected_peaks(
-            []
-        )
+        self.import_panel.set_detected_peaks([])
+        self.import_panel.set_reference_peak_candidates([])
 
-        self.import_panel.set_reference_peak_candidates(
-            []
-        )
-
-        self.import_panel.enable_calibration_controls(
-            False
-        )
-
-        self.calibration_result = None
-        self.calibrated_dataset = None
+        self._update_workflow_summary()
 
         self.statusBar().showMessage(
-            "Detected peaks and calibration cleared."
+            "Detected peaks and target selection cleared."
         )
 
-
-    def on_peak_remove_requested(
-        self,
-        peak_id: int,
-    ):
+    def on_peak_remove_requested(self, peak_id: int):
         """Remove one representative peak candidate."""
         peaks = list(
             self.preview_panel.detected_peaks
@@ -1166,41 +897,28 @@ class MainWindow(QMainWindow):
         ):
             peak.peak_id = number
 
-        self.preview_panel.set_detected_peaks(
-            remaining
-        )
-
-        self.import_panel.set_detected_peaks(
-            remaining
-        )
-
+        self.preview_panel.set_detected_peaks(remaining)
+        self.import_panel.set_detected_peaks(remaining)
         self.import_panel.set_reference_peak_candidates(
             remaining
         )
 
-        has_approved = any(
-            peak.approved
-            for peak in remaining
-        )
-
         self.import_panel.enable_calibration_controls(
-            has_approved
+            True
         )
 
-        self.calibration_result = None
-        self.calibrated_dataset = None
+        self._update_workflow_summary()
 
         self.statusBar().showMessage(
             f"Removed Peak {peak_id}."
         )
-
 
     def on_peak_approval_changed(
         self,
         peak_id: int,
         approved: bool,
     ):
-        """Update peak approval and calibration candidates."""
+        """Update peak approval and target choices."""
         for peak in (
             self.preview_panel.detected_peaks
         ):
@@ -1218,28 +936,16 @@ class MainWindow(QMainWindow):
             peaks
         )
 
-        has_approved = any(
-            peak.approved
-            for peak in peaks
-        )
-
         self.import_panel.enable_calibration_controls(
-            has_approved
+            True
         )
 
-        self.calibration_result = None
-        self.calibrated_dataset = None
-
-        if has_approved:
-            self.import_panel.set_workflow_status(
-                "Approved peak available. Configure calibration."
-            )
+        self._update_workflow_summary()
 
         self.statusBar().showMessage(
             f"Peak {peak_id} "
             f"{'approved' if approved else 'excluded'}."
         )
-
 
     def on_peak_manual_add_requested(self):
         """Enable click-to-add mode on the preview spectrum."""
@@ -1250,11 +956,7 @@ class MainWindow(QMainWindow):
             "to add a peak."
         )
 
-
-    def on_manual_peak_clicked(
-        self,
-        x_position: float,
-    ):
+    def on_manual_peak_clicked(self, x_position: float):
         """Add a manually selected representative peak."""
         x_values, y_values = (
             self._get_representative_spectrum()
@@ -1262,9 +964,7 @@ class MainWindow(QMainWindow):
 
         index = int(
             np.argmin(
-                np.abs(
-                    x_values - x_position
-                )
+                np.abs(x_values - x_position)
             )
         )
 
@@ -1280,12 +980,8 @@ class MainWindow(QMainWindow):
                 + 1
             ),
             index=index,
-            x_position=float(
-                x_values[index]
-            ),
-            y_position=float(
-                y_values[index]
-            ),
+            x_position=float(x_values[index]),
+            y_position=float(y_values[index]),
             prominence=None,
             estimated_fwhm=None,
             approved=True,
@@ -1299,10 +995,7 @@ class MainWindow(QMainWindow):
         peaks = list(
             self.preview_panel.detected_peaks
         )
-
-        peaks.append(
-            candidate
-        )
+        peaks.append(candidate)
 
         peaks.sort(
             key=lambda peak: peak.x_position
@@ -1314,65 +1007,235 @@ class MainWindow(QMainWindow):
         ):
             peak.peak_id = number
 
-        self.preview_panel.set_detected_peaks(
-            peaks
-        )
-
-        self.import_panel.set_detected_peaks(
-            peaks
-        )
-
+        self.preview_panel.set_detected_peaks(peaks)
+        self.import_panel.set_detected_peaks(peaks)
         self.import_panel.set_reference_peak_candidates(
             peaks
         )
-
         self.import_panel.enable_calibration_controls(
             True
         )
 
-        self.calibration_result = None
-        self.calibrated_dataset = None
+        self._update_workflow_summary()
 
         self.statusBar().showMessage(
             "Added manual peak at "
             f"{candidate.x_position:.6g}."
         )
 
+    # ------------------------------------------------------
+    # Single-target selection
+    # ------------------------------------------------------
+
+    def on_target_peak_changed(self, peak_id: int):
+        """Record the user-selected single target peak."""
+        self._update_workflow_summary()
+
+        self.statusBar().showMessage(
+            f"Target peak selected: Peak {peak_id}. "
+            "This target will be fitted across the map."
+        )
+
+    def _get_selected_target_peak(self):
+        """Return the confirmed single-target peak candidate."""
+        target_peak_id = (
+            self.import_panel
+            .get_selected_target_peak_id()
+        )
+
+        if target_peak_id is None:
+            return None
+
+        for peak in (
+            self.preview_panel.detected_peaks
+        ):
+            if peak.peak_id == target_peak_id:
+                return peak
+
+        return None
+
+    def _get_selected_target_position(self) -> float:
+        """Return the current axis position of the selected target."""
+        target_peak = self._get_selected_target_peak()
+
+        if target_peak is None:
+            raise ValueError(
+                "No confirmed target peak is selected."
+            )
+
+        position = float(target_peak.x_position)
+
+        if not np.isfinite(position):
+            raise ValueError(
+                "The selected target peak position is invalid."
+            )
+
+        return position
+
+    def _find_strongest_roi_peak(self) -> float:
+        """Find the most prominent peak in the active representative ROI."""
+        x_roi, y_roi = (
+            self._get_current_roi_spectrum()
+        )
+
+        y_min = float(np.min(y_roi))
+        y_max = float(np.max(y_roi))
+        y_range = max(
+            y_max - y_min,
+            np.finfo(float).eps,
+        )
+
+        peaks = detect_roi_peaks(
+            x_roi,
+            y_roi,
+            minimum_prominence=0.01 * y_range,
+            minimum_distance_points=1,
+            minimum_width_points=1,
+        )
+
+        if not peaks:
+            raise ValueError(
+                "No prominent peak was found in the active ROI. "
+                "Detect peaks and select a target manually."
+            )
+
+        strongest = max(
+            peaks,
+            key=lambda peak: (
+                peak.prominence
+                if peak.prominence is not None
+                else -np.inf
+            ),
+        )
+
+        return float(strongest.x_position)
+
+    def _resolve_target_position(self) -> tuple[float, str]:
+        """Return the target position and a user-facing target description."""
+        selected_peak = (
+            self._get_selected_target_peak()
+        )
+
+        if selected_peak is not None:
+            position = float(
+                selected_peak.x_position
+            )
+
+            if not np.isfinite(position):
+                raise ValueError(
+                    "The selected target peak position is invalid."
+                )
+
+            return (
+                position,
+                (
+                    f"Peak {selected_peak.peak_id} — "
+                    f"{position:.6g}"
+                ),
+            )
+
+        position = self._find_strongest_roi_peak()
+
+        return (
+            position,
+            (
+                "Automatic strongest ROI peak — "
+                f"{position:.6g}"
+            ),
+        )
+
+    # ------------------------------------------------------
+    # Workflow summary
+    # ------------------------------------------------------
+
+    def _update_workflow_summary(self):
+        """Show exactly what Generate heat map will use."""
+        if self.current_dataset is None:
+            self.import_panel.set_workflow_status(
+                "Import data to begin."
+            )
+            return
+
+        bounds = (
+            self.spectral_roi.normalized_bounds()
+        )
+
+        if bounds is None:
+            roi_text = "No active ROI"
+            target_text = "Unavailable"
+        else:
+            roi_text = (
+                f"{bounds[0]:.6g}–"
+                f"{bounds[1]:.6g}"
+            )
+
+            try:
+                _, target_text = (
+                    self._resolve_target_position()
+                )
+            except ValueError:
+                target_text = (
+                    "Automatic strongest ROI peak"
+                )
+
+        calibration_text = (
+            "Calibrated axis"
+            if self.calibrated_dataset is not None
+            else "Raw relative axis"
+        )
+
+        model_text = (
+            self.import_panel.get_selected_fit_model()
+        )
+        baseline_text = (
+            self.import_panel
+            .get_selected_baseline_type()
+        )
+
+        self.import_panel.set_workflow_status(
+            f"ROI: {roi_text}<br>"
+            f"Target: {target_text}<br>"
+            f"Calibration: {calibration_text}<br>"
+            f"Model: {model_text}, {baseline_text} baseline<br>"
+            "Ready to generate heat map."
+        )
 
     # ------------------------------------------------------
     # Calibration
     # ------------------------------------------------------
 
-    def on_calibration_method_changed(
-        self,
-        method: str,
-    ):
+    def on_calibration_method_changed(self, method: str):
         """Report the selected calibration method."""
         self.statusBar().showMessage(
             f"Calibration method: {method}"
         )
 
-
-    def on_known_reference_changed(
-        self,
-        peak_id: int,
-    ):
-        """Report the selected reference peak."""
+    def on_known_reference_changed(self, peak_id: int):
+        """Retained for compatibility with the previous reference selector."""
         self.statusBar().showMessage(
             f"Reference candidate: Peak {peak_id}"
         )
-
 
     def on_known_reference_value_changed(
         self,
         value: float,
     ):
-        """Report the theoretical reference position."""
+        """Report the known reference position."""
         self.statusBar().showMessage(
             "Known reference position: "
             f"{value:.6g}"
         )
 
+    def on_reference_range_changed(
+        self,
+        minimum: float,
+        maximum: float,
+    ):
+        """Report the selected raw-axis reference interval."""
+        self.statusBar().showMessage(
+            "Reference interval: "
+            f"{minimum:.6g} to {maximum:.6g}"
+        )
 
     def on_apply_calibration(self):
         """Apply calibration independently to every pixel."""
@@ -1391,40 +1254,41 @@ class MainWindow(QMainWindow):
 
         reference_peak = None
         known_position = None
+        reference_minimum = None
+        reference_maximum = None
 
-        if method == "Known reference peak":
-            peak_id = (
-                self.import_panel
-                .get_selected_reference_peak_id()
+        if (
+            method
+            == "Known reference within a range"
+        ):
+            (
+                reference_minimum,
+                reference_maximum,
+            ) = (
+                self.import_panel.get_reference_range()
             )
-
-            if peak_id is None:
-                show_error_dialog(
-                    self,
-                    "Reference peak required",
-                    "Select a detected reference peak.",
-                )
-                return
-
-            for peak in (
-                self.preview_panel.detected_peaks
-            ):
-                if peak.peak_id == peak_id:
-                    reference_peak = peak
-                    break
-
-            if reference_peak is None:
-                show_error_dialog(
-                    self,
-                    "Reference peak unavailable",
-                    "The selected peak no longer exists.",
-                )
-                return
 
             known_position = (
                 self.import_panel
                 .get_known_reference_position()
             )
+
+            if reference_minimum >= reference_maximum:
+                show_error_dialog(
+                    self,
+                    "Invalid reference interval",
+                    "Reference xmin must be less than "
+                    "reference xmax.",
+                )
+                return
+
+            if not np.isfinite(known_position):
+                show_error_dialog(
+                    self,
+                    "Known position required",
+                    "Enter a finite known reference position.",
+                )
+                return
 
         try:
             self.calibration_result = calibrate_dataset(
@@ -1432,6 +1296,8 @@ class MainWindow(QMainWindow):
                 method=method,
                 reference_peak=reference_peak,
                 known_reference_position=known_position,
+                reference_minimum=reference_minimum,
+                reference_maximum=reference_maximum,
             )
 
             valid_count = int(
@@ -1457,32 +1323,29 @@ class MainWindow(QMainWindow):
                 )
             )
 
-            selected_reference_peak_id = None
-
-            if method == "Known reference peak":
-                selected_reference_peak_id = (
-                    self.import_panel
-                    .get_selected_reference_peak_id()
-                )
-
             self.preview_panel.apply_axis_calibration(
                 self.calibration_result,
-                selected_reference_peak_id=selected_reference_peak_id,
-                known_reference_position=known_position,
+                selected_reference_peak_id=None,
+                known_reference_position=None,
             )
 
             self.import_panel.set_detected_peaks(
                 self.preview_panel.detected_peaks
             )
 
+            self._update_workflow_summary()
+
             self.import_panel.set_workflow_status(
-                "Calibration complete. Peak positions updated to calibrated axis."
+                "Calibration complete. "
+                "Select a target or generate using the "
+                "strongest ROI peak."
             )
 
             self.statusBar().showMessage(
                 "Calibration applied to the full dataset: "
                 f"{valid_count}/{total_count} pixels valid. "
-                "Preview and peak positions updated."
+                "Preview and peak positions updated; "
+                "zoom preserved."
             )
 
         except Exception as exc:
@@ -1491,7 +1354,6 @@ class MainWindow(QMainWindow):
                 "Calibration failed",
                 str(exc),
             )
-
 
     def on_clear_calibration(self):
         """Clear the current per-pixel calibration."""
@@ -1504,14 +1366,18 @@ class MainWindow(QMainWindow):
             self.preview_panel.detected_peaks
         )
 
+        self._update_workflow_summary()
+
         self.import_panel.set_workflow_status(
-            "Calibration cleared. Peak positions restored to raw axis."
+            "Calibration cleared. "
+            "Select a target or generate using the "
+            "strongest ROI peak."
         )
 
         self.statusBar().showMessage(
-            "Calibration cleared; preview and peak positions restored to raw axis."
+            "Calibration cleared; preview and peak positions "
+            "restored to raw axis. Zoom preserved."
         )
-
 
     # ------------------------------------------------------
     # Heatmap generation and fitting
@@ -1519,18 +1385,12 @@ class MainWindow(QMainWindow):
 
     def on_generate_heatmap_clicked(self):
         """Load the complete dataset and start fitting."""
-        paths = (
-            self.import_panel.file_paths
-        )
+        paths = self.import_panel.file_paths
 
-        if not all(
-            paths.values()
-        ):
+        if not all(paths.values()):
             return
 
-        self.import_panel.setEnabled(
-            False
-        )
+        self.import_panel.setEnabled(False)
 
         self.progress_dialog = QProgressDialog(
             "Preparing fit...",
@@ -1539,20 +1399,13 @@ class MainWindow(QMainWindow):
             100,
             self,
         )
-
         self.progress_dialog.setWindowTitle(
             "Generating heat map"
         )
-
-        self.progress_dialog.setAutoClose(
-            False
-        )
-
+        self.progress_dialog.setAutoClose(False)
         self.progress_dialog.show()
 
-        self._load_thread = QThread(
-            self
-        )
+        self._load_thread = QThread(self)
 
         self._load_worker = DataLoadingWorker(
             paths["header"],
@@ -1567,42 +1420,29 @@ class MainWindow(QMainWindow):
         self._load_thread.started.connect(
             self._load_worker.run
         )
-
         self._load_worker.completed.connect(
             self._start_fitting
         )
-
         self._load_worker.failed.connect(
             self._on_data_loading_failed
         )
-
         self._load_worker.completed.connect(
             self._load_thread.quit
         )
-
         self._load_worker.failed.connect(
             self._load_thread.quit
         )
-
         self._load_thread.finished.connect(
             self._load_worker.deleteLater
         )
-
         self._load_thread.finished.connect(
             self._load_thread.deleteLater
         )
 
-        self._threads.append(
-            self._load_thread
-        )
-
+        self._threads.append(self._load_thread)
         self._load_thread.start()
 
-
-    def _on_data_loading_failed(
-        self,
-        message: str,
-    ):
+    def _on_data_loading_failed(self, message: str):
         """Handle complete-data loading failure."""
         self._close_generation_progress()
 
@@ -1612,32 +1452,33 @@ class MainWindow(QMainWindow):
             message,
         )
 
-
-    def _get_approved_peak_positions(self):
-        """Return calibrated positions of all approved representative peaks."""
-        approved_peaks = [
-            peak
-            for peak in self.preview_panel.detected_peaks
-            if peak.approved
-        ]
-
-        approved_peaks.sort(
-            key=lambda peak: peak.x_position
+    def _get_target_peak_positions(self):
+        """Return one target position, using automatic fallback when needed."""
+        position, description = (
+            self._resolve_target_position()
         )
 
-        return [
-            float(peak.x_position)
-            for peak in approved_peaks
-        ]
+        self.progress_dialog.setLabelText(
+            "Fitting target: "
+            f"{description}"
+        )
 
+        self.statusBar().showMessage(
+            f"Fitting target: {description}"
+        )
+
+        return [position]
 
     def _get_active_roi_bounds(self):
         """Return the displayed Window 1 ROI bounds for fitting and Window 3."""
-        bounds = self.spectral_roi.normalized_bounds()
+        bounds = (
+            self.spectral_roi.normalized_bounds()
+        )
 
         if bounds is None:
             raise ValueError(
-                "Select and show an ROI before generating a heat map."
+                "Select and show an ROI before generating "
+                "a heat map."
             )
 
         roi_minimum, roi_maximum = bounds
@@ -1660,11 +1501,14 @@ class MainWindow(QMainWindow):
             float(roi_maximum),
         )
 
-
     def _build_fit_settings(self):
         """Build fitting settings, including ROI-wide curve storage."""
         roi_minimum, roi_maximum = (
             self._get_active_roi_bounds()
+        )
+
+        target_position, _ = (
+            self._resolve_target_position()
         )
 
         return {
@@ -1679,20 +1523,19 @@ class MainWindow(QMainWindow):
             "minimum_local_fit_points": 9,
 
             # Required for Window 3:
-            # Store one selected-peak fitted curve per pixel
+            # Store one selected-target fitted curve per pixel
             # across the complete Window 1 ROI.
             "store_fitted_curves": True,
             "return_fitted_curve": True,
             "roi_minimum": roi_minimum,
             "roi_maximum": roi_maximum,
+
+            # Single-target constraint for the fitting workflow.
+            "target_peak_position": target_position,
         }
 
-
-    def _start_fitting(
-        self,
-        dataset,
-    ):
-        """Start single-peak or multi-peak fitting in a background thread."""
+    def _start_fitting(self, dataset):
+        """Start single-target fitting in a background thread."""
         self.current_dataset = dataset
 
         dataset_for_fitting = (
@@ -1702,13 +1545,11 @@ class MainWindow(QMainWindow):
         )
 
         try:
-            approved_peak_positions = (
-                self._get_approved_peak_positions()
+            target_peak_positions = (
+                self._get_target_peak_positions()
             )
 
-            fit_settings = (
-                self._build_fit_settings()
-            )
+            fit_settings = self._build_fit_settings()
 
         except ValueError as exc:
             self._close_generation_progress()
@@ -1721,30 +1562,27 @@ class MainWindow(QMainWindow):
 
             return
 
-        self._fit_thread = QThread(
-            self
+        calibration_text = (
+            "calibrated axis"
+            if self.calibrated_dataset is not None
+            else "raw relative axis"
         )
 
-        if len(
-            approved_peak_positions
-        ) > 1:
-            self._fit_worker = MultiPeakFittingWorker(
-                dataset_for_fitting,
-                self.import_panel.get_selected_fit_model(),
-                approved_peak_positions,
-                fit_settings,
-            )
-
-        else:
-            self._fit_worker = FittingWorker(
-                dataset_for_fitting,
-                self.import_panel.get_selected_fit_model(),
-                fit_settings,
-            )
-
-        self._fit_worker.moveToThread(
-            self._fit_thread
+        self.progress_dialog.setLabelText(
+            "Preparing fit using the "
+            f"{calibration_text}..."
         )
+
+        self._fit_thread = QThread(self)
+
+        self._fit_worker = MultiPeakFittingWorker(
+            dataset_for_fitting,
+            self.import_panel.get_selected_fit_model(),
+            target_peak_positions,
+            fit_settings,
+        )
+
+        self._fit_worker.moveToThread(self._fit_thread)
 
         self._fit_thread.started.connect(
             self._fit_worker.run
@@ -1753,39 +1591,30 @@ class MainWindow(QMainWindow):
         self._fit_worker.progress_changed.connect(
             self.on_fit_progress_changed
         )
-
         self._fit_worker.status_changed.connect(
             self.progress_dialog.setLabelText
         )
-
         self._fit_worker.completed.connect(
             self.on_fit_completed
         )
-
         self._fit_worker.failed.connect(
             self._on_fitting_failed
         )
-
         self._fit_worker.cancelled.connect(
             self.on_fit_cancelled
         )
-
         self._fit_worker.completed.connect(
             self._fit_thread.quit
         )
-
         self._fit_worker.failed.connect(
             self._fit_thread.quit
         )
-
         self._fit_worker.cancelled.connect(
             self._fit_thread.quit
         )
-
         self._fit_thread.finished.connect(
             self._fit_worker.deleteLater
         )
-
         self._fit_thread.finished.connect(
             self._fit_thread.deleteLater
         )
@@ -1794,12 +1623,8 @@ class MainWindow(QMainWindow):
             self._fit_worker.request_cancel
         )
 
-        self._threads.append(
-            self._fit_thread
-        )
-
+        self._threads.append(self._fit_thread)
         self._fit_thread.start()
-
 
     def on_fit_progress_changed(
         self,
@@ -1813,19 +1638,10 @@ class MainWindow(QMainWindow):
         ):
             return
 
-        self.progress_dialog.setMaximum(
-            total
-        )
+        self.progress_dialog.setMaximum(total)
+        self.progress_dialog.setValue(completed)
 
-        self.progress_dialog.setValue(
-            completed
-        )
-
-
-    def _on_fitting_failed(
-        self,
-        message: str,
-    ):
+    def _on_fitting_failed(self, message: str):
         """Handle fitting failure."""
         self._close_generation_progress()
 
@@ -1835,50 +1651,31 @@ class MainWindow(QMainWindow):
             message,
         )
 
-
-    def on_fit_completed(
-        self,
-        fit_result,
-    ):
+    def on_fit_completed(self, fit_result):
         """Create the application dataset and open heatmap."""
         self._close_generation_progress()
 
-        approved_peak_positions = (
-            self._get_approved_peak_positions()
-        )
-
-        if len(
-            approved_peak_positions
-        ) > 1:
+        if isinstance(fit_result, list):
             peak_result_maps = fit_result
-
-            if not peak_result_maps:
-                show_error_dialog(
-                    self,
-                    "No fitting results",
-                    "The multi-peak fitting process returned no result maps.",
-                )
-                return
-
-            primary_fit_result_map = (
-                peak_result_maps[0]
-            )
-
-            peak_labels = [
-                f"Peak {peak_index + 1}"
-                for peak_index in range(
-                    len(peak_result_maps)
-                )
-            ]
-
         else:
-            peak_result_maps = []
+            peak_result_maps = [fit_result]
 
-            primary_fit_result_map = (
-                fit_result
+        if not peak_result_maps:
+            show_error_dialog(
+                self,
+                "No fitting results",
+                "The fitting process returned no result maps.",
             )
+            return
 
-            peak_labels = []
+        primary_fit_result_map = peak_result_maps[0]
+
+        peak_labels = [
+            f"Peak {peak_index + 1}"
+            for peak_index in range(
+                len(peak_result_maps)
+            )
+        ]
 
         valid_count = int(
             np.count_nonzero(
@@ -1896,9 +1693,7 @@ class MainWindow(QMainWindow):
             return
 
         try:
-            fit_settings = (
-                self._build_fit_settings()
-            )
+            fit_settings = self._build_fit_settings()
 
         except ValueError:
             # A completed fit already exists. Preserve its results
@@ -1945,7 +1740,6 @@ class MainWindow(QMainWindow):
             )
 
         self.heatmap_window.show()
-
 
     def on_fit_cancelled(self):
         """Restore Window 1 after cancellation."""
