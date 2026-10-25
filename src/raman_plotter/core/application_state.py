@@ -19,7 +19,7 @@ class ApplicationState:
     spatial_mode: str = DEFAULT_SPATIAL_MODE
     palette_source: str = DEFAULT_PALETTE_SOURCE
     palette_name: str = DEFAULT_PALETTE_NAME
-    custom_colors: list[str] = field(default_factory=lambda: ["#0000FF", "#FFFF00", "#FF0000"])
+    custom_colors: list[str] = field(default_factory=lambda: ["#0103A9", "#FFFF00", "#261005"])
     middle_color_position: float = 0.5
     reverse_colormap: bool = False
     value_minimum: float | None = None

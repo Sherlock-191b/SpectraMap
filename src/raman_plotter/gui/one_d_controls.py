@@ -1390,9 +1390,9 @@ class OneDControls(QWidget):
 
         self.fit_baseline_combo.addItems(
             [
-                "None",
-                "Constant",
                 "Linear",
+                "Constant",
+                "None",
             ]
         )
 

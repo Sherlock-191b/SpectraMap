@@ -367,7 +367,7 @@ class OneDFitWindow(QMainWindow):
 
         if not current_color.isValid():
             current_color = QColor(
-                "#000000"
+                "#120601"
             )
 
         selected = QColorDialog.getColor(
@@ -559,7 +559,7 @@ class OneDFitWindow(QMainWindow):
             self.frame_color_edit,
             self.frame_color_button,
         ) = self._create_color_picker(
-            "#000000"
+            "#120601"
         )
 
         self.frame_width_spin = QDoubleSpinBox()
@@ -802,7 +802,7 @@ class OneDFitWindow(QMainWindow):
             self.data_color_edit,
             self.data_color_button,
         ) = self._create_color_picker(
-            "#000000"
+            "#120601"
         )
 
         self.data_line_check = QCheckBox(
@@ -1813,7 +1813,7 @@ class OneDFitWindow(QMainWindow):
                 self.y_values,
                 color=_safe_color(
                     self.data_color_edit.text(),
-                    "#000000",
+                    "#120601",
                 ),
                 marker=_marker_code(
                     self.data_marker_combo.currentText()
@@ -1972,7 +1972,7 @@ class OneDFitWindow(QMainWindow):
 
         frame_color = _safe_color(
             self.frame_color_edit.text(),
-            "#000000",
+            "#120601",
         )
 
         self.axes.set_title(
@@ -2392,7 +2392,7 @@ def _component_colors(
         "Purple": ["#9467BD"],
         "Orange": ["#FF7F0E"],
         "Gray": ["#666666"],
-        "Black": ["#000000"],
+        "Black": ["#120601"],
     }
 
     if scheme == "Automatic Colors":

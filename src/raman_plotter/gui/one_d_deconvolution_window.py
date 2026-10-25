@@ -119,7 +119,7 @@ class OneDDeconvolutionWindow(QMainWindow):
         self.plot_style = {
             "original_data": {
                 "visible": True,
-                "color": "#000000",
+                "color": "#120601",
                 "linewidth": 1.3,
                 "linestyle": "-",
                 "marker": "None",
@@ -152,7 +152,7 @@ class OneDDeconvolutionWindow(QMainWindow):
                 "text": "ROI Deconvolution Preview",
                 "size": 12,
                 "bold": True,
-                "color": "#000000",
+                "color": "#120601",
             },
             "x_label": {
                 "text": self.x_label,

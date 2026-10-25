@@ -122,7 +122,7 @@ class ModeSelectorWindow(QMainWindow):
         )
 
         version_label = QLabel(
-            "Version 0.1  •  Developed by Sanju"
+            "Version 2.2  •  Developed by Sanju"
         )
 
         version_label.setStyleSheet(

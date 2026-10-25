@@ -16,9 +16,9 @@ class ColorSettings:
     palette_name: str = DEFAULT_PALETTE_NAME
     custom_colors: list[str] = field(
         default_factory=lambda: [
-            "#0000FF",
+            "#0103A9",
             "#FFFF00",
-            "#FF0000",
+            "#261005",
         ]
     )
     middle_color_position: float = 0.5
