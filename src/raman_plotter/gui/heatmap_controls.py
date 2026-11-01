@@ -1,5 +1,3 @@
-"""Window 2 heat-map controls."""
-
 
 from PySide6.QtCore import Qt, QSize, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap

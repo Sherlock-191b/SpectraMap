@@ -1,4 +1,3 @@
-"""Interactive Matplotlib canvas for Window 2."""
 
 import numpy as np
 

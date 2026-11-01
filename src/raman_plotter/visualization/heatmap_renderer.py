@@ -1,4 +1,3 @@
-"""Render fitted spectroscopy parameters as a 2D heat map."""
 
 import numpy as np
 

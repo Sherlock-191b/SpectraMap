@@ -1,4 +1,3 @@
-"""Create and manage a stable Matplotlib color bar."""
 
 from matplotlib.ticker import (
     AutoMinorLocator,
