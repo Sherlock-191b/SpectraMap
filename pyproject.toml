@@ -1,0 +1,9 @@
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --import-mode=importlib"
+markers = [
+    "gui: creates Qt widgets (runs offscreen)",
+    "slow: takes more than a few seconds",
+]
