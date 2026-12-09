@@ -1,2 +1,8 @@
 **/__pycache__/
 *.pyc
+.pytest_cache/
+audit_report.txt
+audit_repo.py
+dead_check.txt
+signatures_*.txt
+repo_snapshot.txt

@@ -28,7 +28,7 @@ from ..visualization.one_d_plot_settings import (
     default_one_d_plot_settings,
 )
 from .seed_table import SeedTable
-from .fill_style import FillControls
+from .fill_style import VIEW_FIT, FillControls
 
 X_AXIS_LABEL_PRESETS = [
     "Raman shift (cm⁻¹)",
@@ -171,7 +171,7 @@ class OneDControls(QWidget):
             self._create_plot_settings_section()
         )
 
-        self.fill_controls = FillControls()
+        self.fill_controls = FillControls(view=VIEW_FIT)
 
         self.fill_controls.changed.connect(
             lambda: self.fill_settings_changed.emit(

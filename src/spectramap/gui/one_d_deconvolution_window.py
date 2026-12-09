@@ -70,6 +70,7 @@ from ..core.constants import (
 )
 from .fill_style import (
     FillControls,
+    VIEW_COMPONENTS,
     draw_peak_fill,
     shows_components,
     shows_fit,
@@ -1161,7 +1162,7 @@ class OneDDeconvolutionWindow(QMainWindow):
                 row_group
             )
 
-        self.fill_controls = FillControls()
+        self.fill_controls = FillControls(view=VIEW_COMPONENTS)
 
         self.fill_controls.changed.connect(
             self._apply_plot_appearance

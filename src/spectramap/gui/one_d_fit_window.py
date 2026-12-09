@@ -41,7 +41,7 @@ from ..core.one_d_data_models import (
 )
 
 from .fill_style import (
-    VIEW_COMPONENTS,
+    VIEW_FIT,
     FillControls,
     FillSettings,
     draw_peak_fill,
@@ -284,7 +284,7 @@ class OneDFitWindow(QMainWindow):
             self._create_data_group()
         )
 
-        self.fill_controls = FillControls()
+        self.fill_controls = FillControls(view=VIEW_FIT)
 
         self.fill_controls.changed.connect(
             self._draw_plot
@@ -1827,7 +1827,7 @@ class OneDFitWindow(QMainWindow):
         controls = getattr(self, "fill_controls", None)
 
         if controls is None:
-            return FillSettings(view=VIEW_COMPONENTS)
+            return FillSettings(view=VIEW_FIT)
 
         return controls.settings()
 

@@ -147,17 +147,17 @@ class FillControls(QGroupBox):
 
     changed = Signal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, view=VIEW_ORIGINAL):
         super().__init__("Plot view and fill", parent)
 
         form = QFormLayout(self)
 
         self.view_combo = QComboBox()
         self.view_combo.addItems(VIEW_MODES)
-        self.view_combo.setCurrentText(VIEW_ORIGINAL)
+        self.view_combo.setCurrentText(view)
         self.view_combo.setToolTip(
-            "Original data: the measured spectrum only.\n"
             "Original data + fit: adds the total fit.\n"
+            "Original data: the measured spectrum only.\n"
             "Original data + fit + components: adds each peak."
         )
 
