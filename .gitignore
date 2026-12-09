@@ -6,3 +6,5 @@ audit_repo.py
 dead_check.txt
 signatures_*.txt
 repo_snapshot.txt
+
+source_*.txt
