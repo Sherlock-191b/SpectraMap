@@ -3,11 +3,11 @@
 ![Platform](https://img.shields.io/badge/Platform-Windows%20x64-blue)
 ![Python Version](https://img.shields.io/badge/Python-3.10%2B-brightgreen)
 ![Framework](https://img.shields.io/badge/GUI-PySide6-orange)
-![License](https://img.shields.io/badge/License-MIT-purple)
+![License](https://img.shields.io/badge/License-GPLv3-blue)
 ![Affiliation](https://img.shields.io/badge/Affiliation-IIT%20Kanpur-red)
 
 <p align="center">
-  <img src="icon\app_icon.png" alt="SpectraMap Logo" width="180" />
+  <img src="icon/app_icon.png" alt="SpectraMap Logo" width="180" />
 </p>
 
 <p align="center">
@@ -202,7 +202,7 @@ The output directory will be compiled at `dist/SpectraMap/` containing `SpectraM
 
 ## Repository Architecture Topology
 
-The codebase uses a 5-layer decoupled design to prevent UI logic from interfering with mathematical state or numerical calculations:
+The codebase uses a 6-layer decoupled design to prevent UI logic from interfering with mathematical state or numerical calculations:
 
 ```text
 SpectraMap_1D-2D-Plotting-app/
@@ -213,18 +213,17 @@ SpectraMap_1D-2D-Plotting-app/
 │   ├── visualization/  # Matplotlib styling, colormap normalizers, scalebars
 │   ├── gui/            # PySide6 windows, dialogs, async worker threads (fit_worker.py)
 │   └── export/         # Self-documenting CSV tables, metadata logging, image exporters
-├── dist/
-│   ├── SpectraMap/ 
-│       ├── _internal/           # Supporting files for .exe
-│       ├── SpectraMap.exe       # Installation .exe file
-├── build/                       # build files to create .exe file
 ├── icon/
-│   ├── generate_icon.py          # python file used to make the icon
-│   ├── app_icon.ico           # icon in .ico format
-│   ├── app_icon.png           # icon in .png format
-├── docs/screenshots/   # Documentation and manual walkthrough images
-├── main.py             # Application entry point
-└── SpectraMap.spec      # PyInstaller freeze configuration
+│   ├── generate_icon.py # Programmatic vector-to-raster icon generator
+│   ├── app_icon.ico     # Windows application icon
+│   └── app_icon.png     # Documentation logo
+├── docs/screenshots/    # Documentation and manual walkthrough images
+├── LICENSE              # GNU General Public License v3.0
+├── AUTHORS.md           # Authorship and institutional attribution
+├── CITATION.cff         # Automated GitHub & BibTeX citation metadata
+├── requirements.txt     # Pinned Python dependencies
+├── main.py              # Application entry point
+└── SpectraMap.spec      # PyInstaller standalone freeze configuration
 ```
 
 | Architectural Layer | Path | Core Responsibility |

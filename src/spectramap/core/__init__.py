@@ -1,0 +1,1 @@
+"""Core data models, geometry, selection helpers, constants, and exceptions."""
