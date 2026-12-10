@@ -8,3 +8,4 @@ signatures_*.txt
 repo_snapshot.txt
 
 source_*.txt
+.coverage
