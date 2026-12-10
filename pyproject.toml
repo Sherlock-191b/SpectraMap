@@ -1,4 +1,5 @@
 [tool.pytest.ini_options]
+xfail_strict = true
 minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["src"]
