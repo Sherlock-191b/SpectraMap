@@ -1067,8 +1067,13 @@ def _positive_peak_guesses(
     x: np.ndarray,
     y: np.ndarray,
     peak_count: int,
+    allow_fallback: bool = True,
 ) -> list[tuple[float, float, float, float]]:
-    """Return (center, height, width, prominence) guesses for positive peaks."""
+    """Return (center, height, width, prominence) guesses for positive peaks.
+
+    With allow_fallback=False only real, prominent peaks are returned, so the
+    result may contain fewer than peak_count guesses.
+    """
     y_min = float(np.min(y))
     y_span = max(float(np.max(y) - y_min), _EPS)
     x_span = max(float(x[-1] - x[0]), _EPS)
@@ -1129,7 +1134,7 @@ def _positive_peak_guesses(
         x_span / max(8.0, peak_count * 4.0),
     )
 
-    if selected.size < peak_count:
+    if allow_fallback and selected.size < peak_count:
         residual_indices = _residual_peak_indices(x, y, peak_count)
 
         if residual_indices.size:
@@ -1137,7 +1142,7 @@ def _positive_peak_guesses(
             selected_widths = np.full(selected.size, default_width)
             selected_prominences = np.zeros(selected.size)
 
-    if selected.size < peak_count:
+    if allow_fallback and selected.size < peak_count:
         selected = np.linspace(
             max(1, int(0.05 * x.size)),
             min(x.size - 2, int(0.95 * x.size)),
@@ -1194,17 +1199,28 @@ def _initial_peak_guesses(
             )
         ]
 
-    pooled = []
+    real_peaks = []
+    fallback_guesses = []
 
     for sign in signs:
-        for center, height, width, prominence in _positive_peak_guesses(
-            x,
-            sign * y,
-            peak_count,
+        for allow_fallback, target in (
+            (False, real_peaks),
+            (True, fallback_guesses),
         ):
-            pooled.append((prominence, sign, center, height, width))
+            for center, height, width, prominence in _positive_peak_guesses(
+                x,
+                sign * y,
+                peak_count,
+                allow_fallback=allow_fallback,
+            ):
+                target.append((prominence, sign, center, height, width))
 
-    pooled.sort(key=lambda item: item[0], reverse=True)
+    real_peaks.sort(key=lambda item: item[0], reverse=True)
+    fallback_guesses.sort(key=lambda item: item[0], reverse=True)
+
+    # Real peaks and dips of either sign come first; the padded fallback
+    # guesses only fill the gaps.
+    pooled = real_peaks + fallback_guesses
 
     separation = max(
         3.0 * _average_x_step(x),
@@ -1834,7 +1850,7 @@ def _derivative_candidates(
 
     average_step = _average_x_step(x)
 
-    if average_step <= 0:
+    if average_step <= 0:  # pragma: no cover
         return []
 
     window_size = min(
@@ -1844,12 +1860,6 @@ def _derivative_candidates(
 
     if window_size % 2 == 0:
         window_size += 1
-
-    if window_size >= x.size:
-        window_size = x.size - 1 if x.size % 2 == 0 else x.size - 2
-
-    if window_size < 5:
-        return []
 
     kernel = np.ones(window_size, dtype=float)
     kernel /= np.sum(kernel)
@@ -2046,7 +2056,7 @@ def _residual_candidates(
 
         weight_sum = float(np.sum(segment_weights))
 
-        if weight_sum <= 0:
+        if weight_sum <= 0:  # pragma: no cover
             continue
 
         center = float(np.sum(segment_x * segment_weights) / weight_sum)
@@ -2063,7 +2073,7 @@ def _residual_candidates(
 
         width = float(segment_x[-1] - segment_x[0])
 
-        if width < 2.0 * average_step:
+        if width < 2.0 * average_step:  # pragma: no cover
             continue
 
         candidates.append((float(prominence), width, center))

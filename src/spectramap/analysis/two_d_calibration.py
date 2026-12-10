@@ -108,18 +108,8 @@ def find_strongest_full_spectrum_peak(
     )
 
     if indices.size == 0:
-        index = int(np.argmax(signal))
-
-        return (
-            _fit_local_center(x, y, index),
-            float(
-                properties.get(
-                    "prominences",
-                    [0.0],
-                )[0]
-                if properties
-                else 0.0
-            ),
+        raise ValueError(
+            "No peak was detected in the spectrum."
         )
 
     heights = signal[indices]

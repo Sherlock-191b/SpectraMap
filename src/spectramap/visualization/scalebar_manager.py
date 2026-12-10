@@ -115,6 +115,8 @@ def draw_scalebar(axes, metadata, scalebar_settings):
         clip_on=False,
     )
 
+    line._is_scalebar = True
+
     axes.add_line(line)
 
     label = None
@@ -172,6 +174,8 @@ def draw_scalebar_label(axes, bar_artist, settings):
         zorder=21,
         clip_on=False,
     )
+
+    text._is_scalebar = True
 
     return text
 

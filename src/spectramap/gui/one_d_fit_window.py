@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from matplotlib.colors import is_color_like
 from matplotlib.backends.backend_qtagg import (
     FigureCanvasQTAgg,
 )
@@ -1650,11 +1651,11 @@ class OneDFitWindow(QMainWindow):
         if "a.u." in text:
             return "a.u."
 
-        if "eV" in text:
-            return "eV"
-
         if "meV" in text:
             return "meV"
+
+        if "eV" in text:
+            return "eV"
 
         if "µm" in text:
             return "µm"
@@ -2564,12 +2565,15 @@ def _safe_color(
     value: str,
     fallback: str,
 ) -> str:
-    """Return color text or its fallback if no color text was entered."""
+    """Return valid color text, or the fallback if it is empty or not a color."""
     color = str(
         value
     ).strip()
 
-    return color or fallback
+    if color and is_color_like(color):
+        return color
+
+    return fallback
 
 
 def _safe_filename(

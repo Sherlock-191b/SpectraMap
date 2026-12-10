@@ -1059,6 +1059,7 @@ def fit_representative_spectrum(
             y,
             p0=initial,
             bounds=bounds,
+            method="trf",
             maxfev=int(maximum_fev),
             x_scale="jac",
             ftol=float(tolerance),

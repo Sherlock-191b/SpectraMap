@@ -2670,25 +2670,6 @@ class OneDDeconvolutionWindow(QMainWindow):
             previous_result.bic - result.bic
         )
 
-        if (
-            previous_result is None
-            or previous_result.bic is None
-            or result.bic is None
-            or not np.isfinite(
-                previous_result.bic
-            )
-            or not np.isfinite(
-                result.bic
-            )
-        ):
-            result.bic_improvement = None
-
-            return
-
-        result.bic_improvement = float(
-            previous_result.bic - result.bic
-        )
-
     def _run_auto_selection(
         self,
         model_name: str,
@@ -3925,11 +3906,6 @@ class OneDDeconvolutionWindow(QMainWindow):
                         f"({overlap['level']})"
                     )
                 )
-
-        if not diagnostic_lines:
-            diagnostic_lines.append(
-                "No warnings."
-            )
 
         self.diagnostics_label.setPlainText(
             "\n".join(

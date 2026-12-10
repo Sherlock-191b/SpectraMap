@@ -1317,7 +1317,7 @@ class _DemoAdapter:
         ]
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # pragma: no cover
     import sys
 
     from PySide6.QtWidgets import QApplication

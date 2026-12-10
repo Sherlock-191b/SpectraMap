@@ -1497,10 +1497,6 @@ class MainWindow(QMainWindow):
             self._start_fitting(self.current_dataset)
             return
 
-        if self.current_dataset is not None:
-            self._start_fitting(self.current_dataset)
-            return
-
         self._load_thread = QThread(self)
 
         self._load_worker = DataLoadingWorker(
@@ -1508,7 +1504,16 @@ class MainWindow(QMainWindow):
             paths["x"],
             paths["y"],
         )
-        ...
+        self._load_worker.moveToThread(self._load_thread)
+
+        self._load_thread.started.connect(self._load_worker.run)
+        self._load_worker.completed.connect(self._start_fitting)
+        self._load_worker.failed.connect(self._on_data_loading_failed)
+        self._load_worker.completed.connect(self._load_thread.quit)
+        self._load_worker.failed.connect(self._load_thread.quit)
+        self._load_thread.finished.connect(self._load_worker.deleteLater)
+        self._load_thread.finished.connect(self._load_thread.deleteLater)
+
         self._threads.append(self._load_thread)
         self._load_thread.start()
 

@@ -562,18 +562,23 @@ class OneDPlotCanvas(FigureCanvasQTAgg):
             )
 
         if self._roi_span is not None:
-            vertices = self._roi_span.get_xy()
+            if hasattr(self._roi_span, "set_width"):
+                self._roi_span.set_x(left)
+                self._roi_span.set_width(right - left)
 
-            if len(vertices) >= 5:
-                vertices[0, 0] = left
-                vertices[1, 0] = left
-                vertices[2, 0] = right
-                vertices[3, 0] = right
-                vertices[4, 0] = left
+            else:  # pragma: no cover
+                vertices = self._roi_span.get_xy()
 
-                self._roi_span.set_xy(
-                    vertices
-                )
+                if len(vertices) >= 5:
+                    vertices[0, 0] = left
+                    vertices[1, 0] = left
+                    vertices[2, 0] = right
+                    vertices[3, 0] = right
+                    vertices[4, 0] = left
+
+                    self._roi_span.set_xy(
+                        vertices
+                    )
 
     def _on_mouse_press(
         self,
@@ -599,17 +604,11 @@ class OneDPlotCanvas(FigureCanvasQTAgg):
         if boundary is None:
             return
 
-        if self.analysis_state is None:
-            return
-
         bounds = (
             self.analysis_state
             .roi
             .normalized_bounds()
         )
-
-        if bounds is None:
-            return
 
         self._roi_drag_target = boundary
 

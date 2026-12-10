@@ -382,14 +382,6 @@ def store_single_result(
         if detection is not None:
             detection[row, column] = 0.0
 
-    source = str(getattr(result, "fit_source", "automatic"))
-
-    if source != "automatic" and result.fit_status == "valid":
-        detection = getattr(result_map, "detection_p_value", None)
-
-        if detection is not None:
-            detection[row, column] = 0.0
-
     return result_map
 
 

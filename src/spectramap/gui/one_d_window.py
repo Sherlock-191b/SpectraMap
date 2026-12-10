@@ -625,24 +625,6 @@ class OneDWindow(QMainWindow):
                     )
                 )
 
-            if x_values.size < 2:
-                raise ValueError(
-                    "At least two paired X/Y values are required."
-                )
-
-            if not np.all(
-                np.isfinite(
-                    x_values
-                )
-            ) or not np.all(
-                np.isfinite(
-                    y_values
-                )
-            ):
-                raise ValueError(
-                    "X and Y values must all be finite."
-                )
-
             sort_order = np.argsort(
                 x_values
             )

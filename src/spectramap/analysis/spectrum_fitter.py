@@ -268,14 +268,22 @@ def estimate_peak_width(
         ]
     )
 
-    widths, _, left_ips, right_ips = peak_widths(
-        signal,
-        np.asarray(
-            [local_maximum_index],
-            dtype=int,
-        ),
-        rel_height=0.5,
-    )
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message="some peaks have a",
+        )
+
+        widths, _, left_ips, right_ips = peak_widths(
+            signal,
+            np.asarray(
+                [local_maximum_index],
+                dtype=int,
+            ),
+            rel_height=0.5,
+        )
 
     estimated_fwhm = max(
         float(widths[0]) * spacing,
@@ -977,9 +985,6 @@ def fit_single_spectrum(
             )
 
         def to_original(values):
-            if values is None:
-                return None
-
             return sign * np.asarray(values, dtype=float)
 
         if approved_peak_position is not None:

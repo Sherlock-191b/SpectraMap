@@ -563,18 +563,6 @@ class PixelWindow(QMainWindow):
             fit_settings,
         )
 
-        print(
-            "TRIAL",
-            result.fit_status,
-            "|",
-            result.error_message,
-            "|",
-            result.peak_position,
-            result.fwhm,
-            result.r_squared,
-        )
-        print("TRIAL SETTINGS", fit_settings)
-
         self._apply_trial_result(result)
 
     def _refit_deconvolution_with_seeds(self):

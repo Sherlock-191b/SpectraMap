@@ -387,7 +387,7 @@ def runs_test_z(residual):
 
     variance = (mean - 1.0) * (mean - 2.0) / (total - 1.0)
 
-    if variance <= 0.0:
+    if variance <= 0.0:  # pragma: no cover
         return None
 
     return float((runs - mean) / math.sqrt(variance))

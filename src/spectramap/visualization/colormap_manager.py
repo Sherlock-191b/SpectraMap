@@ -187,9 +187,17 @@ def create_custom_colormap(
             "Color positions must be strictly increasing"
         )
 
+    stops = list(zip(positions, colors))
+
+    if positions[0] > 0.0:
+        stops.insert(0, (0.0, colors[0]))
+
+    if positions[-1] < 1.0:
+        stops.append((1.0, colors[-1]))
+
     cmap = mcolors.LinearSegmentedColormap.from_list(
         "custom_palette",
-        list(zip(positions, colors)),
+        stops,
         N=256,
     )
 
@@ -200,9 +208,9 @@ def create_custom_colormap(
 
 def apply_no_peak_color(colormap, color: str):
     """Return a copy of a colormap using color for masked/no-peak values."""
-    copied = colormap.copy()
-    copied.set_bad(color=color, alpha=1.0)
-    return copied
+    return colormap.with_extremes(
+        bad=mcolors.to_rgba(color, 1.0)
+    )
 
 
 def create_normalization(minimum: float, maximum: float):

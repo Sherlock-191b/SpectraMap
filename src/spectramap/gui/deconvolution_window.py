@@ -49,6 +49,7 @@ class DeconvolutionCanvas(FigureCanvasQTAgg):
         self.setParent(parent)
 
         self._seed_markers = []
+        self._seed_labels = []
         self.view_hook = None
 
     def _finish_draw(self):
@@ -80,13 +81,14 @@ class DeconvolutionCanvas(FigureCanvasQTAgg):
 
     def draw_seed_markers(self, centers):
         """Draw one vertical marker for every seeded component center."""
-        for marker in self._seed_markers:
+        for marker in [*self._seed_markers, *self._seed_labels]:
             try:
                 marker.remove()
             except (ValueError, AttributeError, NotImplementedError):
                 pass
 
         self._seed_markers = []
+        self._seed_labels = []
 
         colors = list(SEED_COLORS)
 
@@ -102,7 +104,7 @@ class DeconvolutionCanvas(FigureCanvasQTAgg):
             )
             self._seed_markers.append(marker)
 
-            self.axes.annotate(
+            number_label = self.axes.annotate(
                 f"{index + 1}",
                 xy=(float(center), 0.98),
                 xycoords=("data", "axes fraction"),
@@ -112,6 +114,10 @@ class DeconvolutionCanvas(FigureCanvasQTAgg):
                 fontsize=9,
                 fontweight="bold",
                 va="top",
+            )
+
+            self._seed_labels.append(
+                number_label
             )
 
         self._finish_draw()

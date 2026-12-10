@@ -564,7 +564,7 @@ def build_plot_panel(canvas, toolbar, parent=None) -> QWidget:
     return panel
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # pragma: no cover
     import sys
 
     from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg

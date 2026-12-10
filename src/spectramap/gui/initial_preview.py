@@ -1630,8 +1630,9 @@ class InitialPreviewPanel(QWidget):
 
     def start_manual_peak_selection(self):
         """Enable click-to-add mode on the spectrum."""
-        self.manual_peak_selection_active = True
         self._set_interaction_mode("normal")
+
+        self.manual_peak_selection_active = True
 
     def clear_detected_peaks(self):
         """Clear detected peak candidates."""

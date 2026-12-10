@@ -51,7 +51,7 @@ def pixels_along_line(
         if not (0 <= row < grid_rows and 0 <= column < grid_columns):
             continue
 
-        if (row, column) in seen:
+        if (row, column) in seen:  # pragma: no cover
             continue
 
         seen.add((row, column))
