@@ -6,7 +6,11 @@ import numpy as np
 from matplotlib.colors import to_rgb
 
 from ..analysis.fitting_models import evaluate_baseline
-from ..visualization.overlay_style import NORMALIZATIONS
+from ..visualization.overlay_style import (
+    NORMALIZATIONS,
+    fit_y_to_x_window,
+    scaling_basis,
+)
 from .fill_style import draw_peak_fill, shows_components, shows_fit
 
 
@@ -156,20 +160,28 @@ def make_fit_provider(application_dataset):
     return provider
 
 
-def _normalization_terms(y_values, style):
-    """Return (shift, scale) so that normalized = (y - shift) * scale."""
-    finite = np.isfinite(y_values)
+def _normalization_terms(y_values, style, x_values=None):
+    """Return (shift, scale) so that normalized = (y - shift) * scale.
 
-    if not finite.any():
+    With x_values, only the points inside the style's X limits count.
+    """
+    y_values = np.asarray(y_values, dtype=float)
+
+    if x_values is None:
+        basis = y_values[np.isfinite(y_values)]
+    else:
+        basis = scaling_basis(x_values, y_values, style)
+
+    if basis.size == 0:
         return 0.0, 1.0
 
     if style.normalization == NORMALIZATIONS[1]:
-        peak = float(np.max(np.abs(y_values[finite])))
+        peak = float(np.max(np.abs(basis)))
         return (0.0, 1.0 / peak) if peak > 0 else (0.0, 1.0)
 
     if style.normalization == NORMALIZATIONS[2]:
-        low = float(np.min(y_values[finite]))
-        high = float(np.max(y_values[finite]))
+        low = float(np.min(basis))
+        high = float(np.max(basis))
         return (low, 1.0 / (high - low)) if high > low else (0.0, 1.0)
 
     return 0.0, 1.0
@@ -185,12 +197,13 @@ def prepared_fits(entries, spectrum_provider, fit_provider, style):
     heights = []
 
     for entry in entries:
-        _x, y_values = spectrum_provider(entry.row, entry.column)
+        x_values, y_values = spectrum_provider(entry.row, entry.column)
+        x_values = np.asarray(x_values, dtype=float)
         y_values = np.asarray(y_values, dtype=float)
 
-        shift, scale = _normalization_terms(y_values, style)
+        shift, scale = _normalization_terms(y_values, style, x_values)
         normalized = (y_values - shift) * scale
-        finite = normalized[np.isfinite(normalized)]
+        finite = scaling_basis(x_values, normalized, style)
 
         if finite.size:
             heights.append(float(finite.max() - finite.min()))
@@ -289,3 +302,5 @@ def draw_overlay_fits(axes, fits, style, settings):
             total_color=fit_color,
             settings=settings,
         )
+
+    fit_y_to_x_window(axes, style)

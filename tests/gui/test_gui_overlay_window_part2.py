@@ -191,7 +191,7 @@ class TestPlottedSpectrum:
 
     def test_the_range_can_be_switched_off(self, make):
         window = make(range_provider=lambda row, column: (120.0, 160.0))
-        window.range_check.setChecked(False)
+        window.data_range_combo.setCurrentText("Entire data")
 
         x_values, _ = window._plotted_spectrum(0, 1)
 
@@ -252,12 +252,12 @@ class TestPlottedFit:
 
         assert window._plotted_fit(0, 1) is fit
 
-    def test_the_range_can_be_switched_off(self, make):
+    def test_the_fit_stays_cut_when_the_whole_spectrum_is_shown(self, make):
         fit = fit_curves()
         window = make(fit_provider=lambda row, column: fit, range_provider=lambda row, column: (120.0, 160.0))
-        window.range_check.setChecked(False)
+        window.data_range_combo.setCurrentText("Entire data")
 
-        assert window._plotted_fit(0, 1) is fit
+        assert window._plotted_fit(0, 1)["x"].tolist() == [120.0, 130.0, 140.0, 150.0, 160.0]
 
 
 class TestInspectAndSignature:
@@ -277,7 +277,7 @@ class TestInspectAndSignature:
 
         assert window._data_signature() == (
             style.normalization, round(style.offset, 6), style.x_min, style.x_max, style.y_min, style.y_max, style.invert_x,
-            window.range_check.isChecked(), ((0, 1), (1, 2)),
+            window.data_range_combo.currentText(), ((0, 1), (1, 2)),
         )
 
     def test_hidden_spectra_are_not_in_the_signature(self, make):
@@ -488,17 +488,17 @@ class TestCsvExport:
         lines = self.lines(tmp_path / "out.csv")
         assert lines[0] == "# Application: SpectraMap" and re.fullmatch(r"# Exported: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", lines[1])
         assert lines[2] == f"# Overlay mode: {OVERLAY_MODE_PIXELS}" and lines[3] == "# Spectra: 2"
-        assert lines[4] == f"# X label: {X_LABEL}" and lines[5] == f"# Y label: {Y_LABEL}" and lines[6] == "# Fit range only: no"
+        assert lines[4] == f"# X label: {X_LABEL}" and lines[5] == f"# Y label: {Y_LABEL}" and lines[6] == "# Data shown: Entire data"
         assert lines[7] == f"# Normalization: {window.style.normalization}" and lines[8] == f"# Offset (x height): {window.style.offset:g}"
         assert lines[9] == "# Spectrum 1: Pixel 0 (row 0, column 1, x 0, y 10)" and lines[10] == "# Spectrum 2: Pixel 1 (row 1, column 2, x 10, y 20)"
 
-    def test_the_fit_range_flag_is_reported(self, make, tmp_path):
+    def test_the_data_choice_is_reported(self, make, tmp_path):
         window = make(range_provider=lambda row, column: None)
         FakeFileDialog.result = (str(tmp_path / "out.csv"), "")
 
         window.export_csv()
 
-        assert "# Fit range only: yes" in self.lines(tmp_path / "out.csv")
+        assert "# Data shown: ROI" in self.lines(tmp_path / "out.csv")
 
     def test_each_spectrum_gets_an_x_and_a_y_column(self, window, tmp_path):
         FakeFileDialog.result = (str(tmp_path / "out.csv"), "")

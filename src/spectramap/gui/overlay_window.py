@@ -67,6 +67,11 @@ COLUMN_ROW = 3
 COLUMN_COLUMN = 4
 
 
+DATA_ROI = "ROI"
+DATA_ENTIRE = "Entire data"
+DATA_RANGES = (DATA_ROI, DATA_ENTIRE)
+
+
 class ColorButton(QPushButton):
     """A small swatch button that opens a color chooser."""
 
@@ -470,6 +475,21 @@ class OverlayWindow(QMainWindow):
         y_limit_row.addWidget(self.y_min_edit)
         y_limit_row.addWidget(self.y_max_edit)
 
+        self.data_range_combo = QComboBox()
+        self.data_range_combo.addItems(list(DATA_RANGES))
+        self.data_range_combo.setToolTip(
+            "ROI: only the spectral window that was used to build the "
+            "heat map.\n"
+            "Entire data: the whole spectrum, so widening the axis "
+            "limits shows the data outside the ROI.\n"
+            "Fit curves always stay inside the ROI. Normalization and "
+            "offset follow the X min / max limits."
+        )
+
+        if self.range_provider is None:
+            self.data_range_combo.setCurrentText(DATA_ENTIRE)
+            self.data_range_combo.setEnabled(False)
+
         axes_form = QFormLayout()
         axes_form.addRow(self.grid_check)
         axes_form.addRow(self.invert_x_check)
@@ -477,6 +497,7 @@ class OverlayWindow(QMainWindow):
         axes_form.addRow("Tick direction", self.tick_direction_combo)
         axes_form.addRow("X min / max", x_limit_row)
         axes_form.addRow("Y min / max", y_limit_row)
+        axes_form.addRow("Data shown", self.data_range_combo)
 
         self.axes_group = self._make_group(
             "Axes and Grid",
@@ -508,14 +529,6 @@ class OverlayWindow(QMainWindow):
             expanded=False,
         )
 
-        self.range_check = QCheckBox("Show fit range only")
-        self.range_check.setToolTip(
-            "Plot (and normalize) only the spectral window that was "
-            "used to build the heat map."
-        )
-        self.range_check.setEnabled(self.range_provider is not None)
-        self.range_check.setChecked(self.range_provider is not None)
-
         self.normalization_combo = QComboBox()
         self.normalization_combo.addItems(list(NORMALIZATIONS))
         self.normalization_combo.setToolTip(
@@ -532,7 +545,6 @@ class OverlayWindow(QMainWindow):
         )
 
         data_form = QFormLayout()
-        data_form.addRow(self.range_check)
         data_form.addRow("Normalize", self.normalization_combo)
         data_form.addRow("Offset (x height)", self.offset_spin)
 
@@ -577,6 +589,7 @@ class OverlayWindow(QMainWindow):
             self.normalization_combo,
             self.font_combo,
             self.tick_direction_combo,
+            self.data_range_combo,
         ):
             combo.currentTextChanged.connect(self.refresh_plot)
 
@@ -602,7 +615,6 @@ class OverlayWindow(QMainWindow):
             self.show_y_check,
             self.legend_check,
             self.legend_frame_check,
-            self.range_check,
         ):
             check.toggled.connect(self.refresh_plot)
 
@@ -1007,11 +1019,18 @@ class OverlayWindow(QMainWindow):
 
         super().closeEvent(event)
 
+    def _roi_only(self) -> bool:
+        """Return whether spectra are cut to their fit range."""
+        return (
+            self.range_provider is not None
+            and self.data_range_combo.currentText() == DATA_ROI
+        )
+
     def _plotted_spectrum(self, row: int, column: int):
         """Return one pixel's spectrum, cut to its fit range if wanted."""
         x_values, y_values = self.spectrum_provider(row, column)
 
-        if self.range_provider is None or not self.range_check.isChecked():
+        if not self._roi_only():
             return x_values, y_values
 
         bounds = self.range_provider(row, column)
@@ -1030,7 +1049,7 @@ class OverlayWindow(QMainWindow):
         return x_array[inside], y_array[inside]
 
     def _plotted_fit(self, row: int, column: int):
-        """Return one pixel's fit curves, cut like its spectrum."""
+        """Return one pixel's fit curves, always cut to its fit range."""
         if self.fit_provider is None:
             return None
 
@@ -1039,7 +1058,7 @@ class OverlayWindow(QMainWindow):
         if fit is None:
             return None
 
-        if self.range_provider is None or not self.range_check.isChecked():
+        if self.range_provider is None:
             return fit
 
         bounds = self.range_provider(row, column)
@@ -1092,7 +1111,7 @@ class OverlayWindow(QMainWindow):
             style.y_min,
             style.y_max,
             style.invert_x,
-            self.range_check.isChecked(),
+            self.data_range_combo.currentText(),
             tuple(
                 (entry.row, entry.column)
                 for entry in self.selection.visible_entries()
@@ -1237,8 +1256,7 @@ class OverlayWindow(QMainWindow):
                 handle.write(f"# X label: {self.style.x_label}\n")
                 handle.write(f"# Y label: {self.style.y_label}\n")
                 handle.write(
-                    "# Fit range only: "
-                    f"{'yes' if self.range_check.isChecked() else 'no'}\n"
+                    f"# Data shown: {self.data_range_combo.currentText()}\n"
                 )
                 handle.write(
                     f"# Normalization: {self.style.normalization}\n"

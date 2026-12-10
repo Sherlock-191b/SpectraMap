@@ -278,8 +278,10 @@ class TestControls:
         without.data_group.setChecked(True)
         with_provider.data_group.setChecked(True)
 
-        assert not without.range_check.isEnabled() and not without.range_check.isChecked()
-        assert with_provider.range_check.isEnabled() and with_provider.range_check.isChecked()
+        without.axes_group.setChecked(True)
+        with_provider.axes_group.setChecked(True)
+        assert not without.data_range_combo.isEnabled() and without.data_range_combo.currentText() == "Entire data"
+        assert with_provider.data_range_combo.isEnabled() and with_provider.data_range_combo.currentText() == "ROI"
 
     def test_the_fill_controls_need_a_fit_provider(self, make):
         without, with_provider = make(), make(fit_provider=lambda: None)
@@ -356,7 +358,7 @@ class TestRedrawWiring:
 
     @pytest.mark.parametrize("name", [
         "title_bold_check", "label_bold_check", "tick_bold_check", "grid_check", "invert_x_check", "show_y_check", "legend_check",
-        "legend_frame_check", "range_check", "fill_check",
+        "legend_frame_check", "fill_check",
     ])
     def test_the_checks_redraw(self, window, name):
         toggle(getattr(window, name))

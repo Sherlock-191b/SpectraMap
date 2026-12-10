@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from matplotlib.collections import PolyCollection
 
 PLOT_TYPES = ("Line", "Scatter", "Line + Scatter")
 
@@ -151,11 +152,62 @@ def parse_optional_float(text) -> float | None:
     return value if np.isfinite(value) else None
 
 
+def _x_window(style):
+    """Return the (low, high) X limits, None for an open side.
+
+    Returns None when no usable X window is set.
+    """
+    low = getattr(style, "x_min", None)
+    high = getattr(style, "x_max", None)
+
+    if low is None and high is None:
+        return None
+
+    if low is not None and high is not None:
+        low, high = min(low, high), max(low, high)
+
+        if not low < high:
+            return None
+
+    return low, high
+
+
+def scaling_basis(x_values, y_values, style) -> np.ndarray:
+    """Return the finite Y values that normalization and offset use.
+
+    These are the points inside the X min / max limits of the style.
+    Without usable limits, or when no finite point lies inside them,
+    every finite point counts.
+    """
+    y = np.asarray(y_values, dtype=float)
+    x = np.asarray(x_values, dtype=float)
+    finite = np.isfinite(y)
+    window = _x_window(style)
+
+    if window is not None and x.shape == y.shape:
+        low, high = window
+        inside = np.ones(y.shape, dtype=bool)
+
+        if low is not None:
+            inside &= x >= low
+
+        if high is not None:
+            inside &= x <= high
+
+        windowed = finite & inside
+
+        if windowed.any():
+            return y[windowed]
+
+    return y[finite]
+
+
 def prepared_curves(entries, spectrum_provider, style: OverlayStyle):
     """Return (entry, x, y) with normalization and offset applied.
 
-    Each spectrum is normalized on its own. The offset is a multiple of
-    the tallest spectrum's height, so it works for any intensity scale.
+    Each spectrum is normalized on its own, using the points inside the
+    X limits. The offset is a multiple of the tallest spectrum's height
+    inside those limits, so it works for any intensity scale.
     """
     scaled = []
 
@@ -165,18 +217,18 @@ def prepared_curves(entries, spectrum_provider, style: OverlayStyle):
         x_values = np.asarray(x_values, dtype=float)
         y_values = np.asarray(y_values, dtype=float).copy()
 
-        finite = np.isfinite(y_values)
+        basis = scaling_basis(x_values, y_values, style)
 
-        if finite.any():
+        if basis.size:
             if style.normalization == NORMALIZATIONS[1]:
-                peak = float(np.max(np.abs(y_values[finite])))
+                peak = float(np.max(np.abs(basis)))
 
                 if peak > 0:
                     y_values = y_values / peak
 
             elif style.normalization == NORMALIZATIONS[2]:
-                low = float(np.min(y_values[finite]))
-                high = float(np.max(y_values[finite]))
+                low = float(np.min(basis))
+                high = float(np.max(basis))
 
                 if high > low:
                     y_values = (y_values - low) / (high - low)
@@ -185,13 +237,11 @@ def prepared_curves(entries, spectrum_provider, style: OverlayStyle):
 
     heights = []
 
-    for _entry, _x_values, y_values in scaled:
-        finite_values = y_values[np.isfinite(y_values)]
+    for _entry, x_values, y_values in scaled:
+        visible = scaling_basis(x_values, y_values, style)
 
-        if finite_values.size:
-            heights.append(
-                float(finite_values.max() - finite_values.min())
-            )
+        if visible.size:
+            heights.append(float(visible.max() - visible.min()))
 
     step = style.offset * (max(heights) if heights else 0.0)
 
@@ -257,6 +307,70 @@ def _fill_under_curve(axes, x_values, y_values, color, opacity):
         linewidth=0.0,
         zorder=1.2,
     )
+
+def fit_y_to_x_window(axes, style) -> None:
+    """Fit an automatic Y range to the points inside the X limits.
+
+    Matplotlib fits the Y range to everything drawn, however far
+    outside the X limits it lies. With X limits set, this fits only
+    the visible part. Typed Y limits are kept.
+    """
+    if _x_window(style) is None:
+        return
+
+    y_min = getattr(style, "y_min", None)
+    y_max = getattr(style, "y_max", None)
+
+    if y_min is not None and y_max is not None:
+        return
+
+    x_low, x_high = sorted(axes.get_xlim())
+    values = []
+
+    for line in axes.get_lines():
+        x = np.asarray(line.get_xdata(), dtype=float)
+        y = np.asarray(line.get_ydata(), dtype=float)
+        inside = np.isfinite(y) & (x >= x_low) & (x <= x_high)
+        values.append(y[inside])
+
+    for collection in axes.collections:
+        if not isinstance(collection, PolyCollection):
+            continue
+
+        for path in collection.get_paths():
+            vertices = path.vertices
+            inside = (
+                np.isfinite(vertices).all(axis=1)
+                & (vertices[:, 0] >= x_low)
+                & (vertices[:, 0] <= x_high)
+            )
+            values.append(vertices[inside, 1])
+
+    merged = np.concatenate(values) if values else np.empty(0)
+
+    if merged.size == 0:
+        return
+
+    low = float(merged.min())
+    high = float(merged.max())
+    span = high - low
+
+    if span > 0:
+        pad = 0.05 * span
+    else:
+        pad = 0.05 * abs(low) if low else 1.0
+
+    low, high = low - pad, high + pad
+
+    if y_min is not None:
+        low = y_min
+
+    if y_max is not None:
+        high = y_max
+
+    if low < high:
+        axes.set_ylim(low, high)
+
 
 def draw_overlay(axes, curves, style: OverlayStyle) -> None:
     """Draw prepared curves on axes using the style."""
@@ -366,6 +480,7 @@ def draw_overlay(axes, curves, style: OverlayStyle) -> None:
         return
 
     _apply_limits(axes, style)
+    fit_y_to_x_window(axes, style)
 
     for tick_label in (
         *axes.get_xticklabels(),
