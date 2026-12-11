@@ -5,12 +5,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
-ROOT_DIR = Path(__file__).resolve().parent
+OUTPUT_DIR = Path(__file__).resolve().parents[1] / "src" / "spectramap" / "resources"
 
 
 def build_icon():
-  png_output = ROOT_DIR / "app_icon.png"
-  ico_output = ROOT_DIR / "app_icon.ico"
+  png_output = OUTPUT_DIR / "app_icon.png"
+  ico_output = OUTPUT_DIR / "app_icon.ico"
 
   fig = plt.figure(figsize=(8, 8), dpi=128)
   ax = fig.add_axes([0, 0, 1, 1])

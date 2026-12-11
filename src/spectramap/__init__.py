@@ -1,1 +1,3 @@
-"""Source package root for the Raman 2D plotter project."""
+"""SpectraMap: a 1D and 2D spectroscopy analysis workbench."""
+
+__version__ = "1.0.0"
