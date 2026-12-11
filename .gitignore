@@ -1,11 +1,21 @@
-**/__pycache__/
-*.pyc
-.pytest_cache/
-audit_report.txt
-audit_repo.py
-dead_check.txt
-signatures_*.txt
-repo_snapshot.txt
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
 
-source_*.txt
+# Test and coverage output
+.pytest_cache/
 .coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Editor and operating-system files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
