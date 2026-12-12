@@ -136,7 +136,7 @@ Version 1.0.0 (release candidate).
 
 ## Installation
 
-**Requirements.** Python >=3.11. SpectraMap was developed and tested on Windows 11 with Python 3.14. The runtime dependencies, installed automatically, are: PySide6, matplotlib, numpy, pandas, scipy, openpyxl and xlrd.
+**Requirements.** Python >=3.11. SpectraMap was developed and tested interactively on Windows 11 with Python 3.14. The automated test suite runs on every push on Windows and Ubuntu with Python 3.11, 3.12, 3.13 and 3.14. The runtime dependencies, installed automatically, are: PySide6, matplotlib, numpy, pandas, scipy, openpyxl and xlrd.
 
 ```bash
 git clone https://github.com/Sherlock-191b/SpectraMap.git
