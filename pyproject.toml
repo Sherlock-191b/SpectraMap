@@ -7,14 +7,11 @@ name = "spectramap"
 dynamic = ["version"]
 description = "SpectraMap: a desktop workbench for quantitative 1D and 2D spectroscopy analysis (Raman and photoluminescence)."
 readme = "README.md"
-# Provisional: narrowed once the continuous-integration matrix exists (step 4).
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
-# Provisional author list and order; finalised with AUTHORS.md and CITATION.cff.
 authors = [
     { name = "Sanju S Pillai", email = "sanju191141@gmail.com" },
-    { name = "Renaissance Hansda" },
     { name = "Sudipta Dubey" },
 ]
 keywords = ["Raman", "photoluminescence", "spectroscopy", "hyperspectral mapping", "peak fitting", "2D materials"]
@@ -30,17 +27,23 @@ dependencies = [
     "pandas",
     "matplotlib",
     "PySide6",
+    "openpyxl>=3.1",
+    "xlrd>=2.0.1",
 ]
 
 [project.optional-dependencies]
 test = ["pytest>=8.0", "pytest-cov", "pytest-qt"]
-build = ["pillow", "pyinstaller"]
+tools = ["pillow"]
 
 [project.urls]
-Repository = "https://github.com/Sherlock-191b/Main-plotter-file"
+Repository = "https://github.com/Sherlock-191b/SpectraMap"
+Issues = "https://github.com/Sherlock-191b/SpectraMap/issues"
 
 [project.gui-scripts]
 spectramap = "spectramap.app:main"
+
+[project.scripts]
+spectramap-cli = "spectramap.cli:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "spectramap.__version__" }

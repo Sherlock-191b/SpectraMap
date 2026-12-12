@@ -1,9 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 from pathlib import Path
 
 from PySide6.QtWidgets import QFileDialog
 
 from ..core.constants import DEFAULT_DPI
 from ..core.errors import ExportError
+from .figure_saver import save_figure
 
 
 def _selected_save_path(
@@ -37,11 +41,4 @@ def export_figure(
     if output_path is None:
         return None
 
-    try:
-        figure.savefig(output_path, dpi=dpi, bbox_inches="tight")
-    except (OSError, ValueError) as exc:
-        raise ExportError(
-            f"Could not save image to {output_path}"
-        ) from exc
-
-    return output_path
+    return save_figure(figure, output_path, dpi)

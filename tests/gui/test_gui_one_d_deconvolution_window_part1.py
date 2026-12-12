@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 1D deconvolution window, first part: construction, plot style defaults, settings, actions and appearance controls."""
 
 import numpy as np

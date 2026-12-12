@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The fitted-map canvas: rendering, view changes, mouse interaction and pixel selections."""
 
 from types import SimpleNamespace

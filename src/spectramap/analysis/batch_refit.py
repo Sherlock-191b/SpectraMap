@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Batch recovery of flagged (bad-fit) pixels for standard and deconvolution maps.
 
 Strategy: re-fit only flagged pixels, seeding each one from its nearest

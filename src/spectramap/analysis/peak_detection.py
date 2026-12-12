@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Shared peak detection for 1D and 2D spectra.
 
 All thresholds are expressed in the data's own units or as a percentage of

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The pixel window, last part: CSV export, information panels, refresh, snapshots and flagged-pixel navigation."""
 
 from types import SimpleNamespace

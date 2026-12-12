@@ -1,4 +1,7 @@
-﻿"""The 1D fit-results window, first part: construction, colour pickers and the text, legend, data and total-fit controls.
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The 1D fit-results window, first part: construction, colour pickers and the text, legend, data and total-fit controls.
 
 The drawing method and the not-yet-covered sections (components, baseline and residual, export, results) are replaced by
 stand-ins, so these tests only exercise the code that builds the window and wires its controls.

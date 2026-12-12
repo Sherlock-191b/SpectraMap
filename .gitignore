@@ -19,3 +19,11 @@ coverage.xml
 .idea/
 Thumbs.db
 desktop.ini
+
+local_data/
+
+# Local analysis of unpublished data
+real_results/
+
+# Output of local validation runs
+validation_results/

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 1D window, last part: deconvolution hand-over, fit clearing, peak detection, exports, undo and status."""
 
 from pathlib import Path

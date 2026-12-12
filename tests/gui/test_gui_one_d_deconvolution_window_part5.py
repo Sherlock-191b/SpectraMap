@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 1D deconvolution window, fifth part: image and CSV export, clearing, accepting and the comparison table copy."""
 
 from types import SimpleNamespace

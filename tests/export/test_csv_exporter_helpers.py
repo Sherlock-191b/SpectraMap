@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Value formatting helpers used by the 2D CSV exporter."""
 
 from types import SimpleNamespace

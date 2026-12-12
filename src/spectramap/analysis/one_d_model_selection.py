@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Sequential, scale-free selection of the number of fitted peaks.
 
 Every test uses a dimensionless quantity, so the decision does not depend
@@ -27,6 +30,7 @@ NOISE_FLOOR_SIGMAS = 3.5
 UNRESOLVED_SEPARATION_RATIO = 0.75
 MINIMUM_SEPARATION_RATIO = 0.5
 MINIMUM_SEPARATION_SIGNIFICANCE = 3.0
+WELL_SEPARATED_RATIO = 1.5
 
 _EPS = float(np.finfo(float).eps)
 
@@ -77,11 +81,19 @@ def _noise_floor_tolerance(point_count: int) -> float:
 
     return 1.0 + NOISE_FLOOR_SIGMAS * math.sqrt(7.4 / n)
 
-def _misfit_problem(previous, candidate, sigma: float, point_count: int):
+def _misfit_problem(previous, candidate, sigma: float, point_count: int, require_removal: bool = True):
     """Return a reason when the added peak does not remove real misfit.
 
     A perfect fit still leaves n * sigma^2 of residual. Only the part of the
     previous residual sum of squares above that floor is real misfit.
+
+    When the previous model already fits to within the noise, no peak is
+    added. The share of the misfit that the added peak must remove applies
+    only when require_removal is true. A peak that is well separated from
+    the others is an independent feature and is judged by its own evidence
+    (BIC, height against the noise, height uncertainty); a peak added next
+    to another one can mimic a wrong line shape, so it must also remove
+    most of the misfit.
     """
     if previous.rss is None or candidate.rss is None:
         return None
@@ -96,6 +108,9 @@ def _misfit_problem(previous, candidate, sigma: float, point_count: int):
 
     if previous_rss <= floor * tolerance:
         return "the previous model already fits to within the noise"
+
+    if not require_removal:
+        return None
 
     removed = (previous_rss - float(candidate.rss)) / (previous_rss - floor)
 
@@ -176,6 +191,38 @@ def _close_pair_problem(candidate, previous):
 
     return None
 
+def _well_separated(candidate) -> bool:
+    """True when every neighbouring pair is at least WELL_SEPARATED_RATIO linewidths apart.
+
+    The linewidth of a pair is the larger of the two FWHMs. A peak that far
+    from the others cannot imitate a wrong line shape, so the share-of-misfit
+    and elbow tests, which exist to catch that, are not applied to it.
+    """
+    peaks = sorted(
+        [
+            peak
+            for peak in candidate.peak_results
+            if (
+                peak.center is not None
+                and peak.fwhm is not None
+                and np.isfinite(peak.center)
+                and np.isfinite(peak.fwhm)
+                and peak.fwhm > 0.0
+            )
+        ],
+        key=lambda peak: float(peak.center),
+    )
+
+    if len(peaks) < 2 or len(peaks) != len(candidate.peak_results):
+        return False
+
+    return all(
+        abs(float(right.center) - float(left.center))
+        >= WELL_SEPARATED_RATIO * max(float(left.fwhm), float(right.fwhm))
+        for left, right in zip(peaks[:-1], peaks[1:])
+    )
+
+
 def _failure_reason(candidate, previous, sigma: float, point_count: int):
     """Return why a candidate is rejected, or None when it passes."""
     if candidate.selection_status != "valid":
@@ -194,6 +241,7 @@ def _failure_reason(candidate, previous, sigma: float, point_count: int):
         candidate,
         sigma,
         point_count,
+        require_removal=not _well_separated(candidate),
     )
 
     if misfit_reason is not None:
@@ -337,7 +385,7 @@ def select_peak_count(x_values, y_values, results: dict):
                 point_count,
             )
 
-            if reason is None:
+            if reason is None and not _well_separated(results[count]):
                 reason = _elbow_problem(
                     results,
                     count,

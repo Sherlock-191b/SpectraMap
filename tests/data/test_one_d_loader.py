@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Reading generic 1D tables and turning two columns into a dataset."""
 
 from pathlib import Path

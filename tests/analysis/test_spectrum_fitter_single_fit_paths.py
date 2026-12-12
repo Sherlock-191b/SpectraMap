@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """End-to-end paths of fit_single_spectrum that the earlier tests did not exercise."""
 
 import numpy as np

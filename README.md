@@ -1,259 +1,364 @@
-# SpectraMap: 1D & 2D Spectral Analysis and Mapping Suite
+# SpectraMap
 
-![Platform](https://img.shields.io/badge/Platform-Windows%20x64-blue)
-![Python Version](https://img.shields.io/badge/Python-3.10%2B-brightgreen)
-![Framework](https://img.shields.io/badge/GUI-PySide6-orange)
-![License](https://img.shields.io/badge/License-GPLv3-blue)
-![Affiliation](https://img.shields.io/badge/Affiliation-IIT%20Kanpur-red)
+**Fit Raman and photoluminescence spectra, map the results over 2D scans, and see how far every number can be trusted.**
 
-<p align="center">
-  <img src="icon/app_icon.png" alt="SpectraMap Logo" width="180" />
-</p>
+![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
 
-<p align="center">
-  <strong>A physics-grounded, non-destructive scientific workbench for high-resolution 1D multi-peak spectral deconvolution and 2D hyperspectral spatial drift mapping.</strong>
-</p>
+<!-- After the release, add the Zenodo DOI badge and the CI status badge here. -->
 
----
+SpectraMap is a Python application for the quantitative analysis of 1D spectra and 2D spectral maps. It was developed for Raman and photoluminescence (PL) measurements of two-dimensional materials, for example MoS2 and WSe2 on SiO2/Si or on PDMS, with or without hBN, but it works on any X-Y spectrum that contains peaks.
 
-## Table of Contents
-- [Overview](#overview)
-- [Visual Walkthrough & Features](#visual-walkthrough--features)
-  - [1. Workspace Mode Selection](#1-workspace-mode-selection)
-  - [2. 1D Spectral Workbench](#2-1d-spectral-workbench)
-  - [3. 2D Hyperspectral Mapping & Spatial Diagnostics](#3-2d-hyperspectral-mapping--spatial-diagnostics)
-- [Quick Start Guide for Lab Users (No Coding Required)](#quick-start-guide-for-lab-users-no-coding-required)
-- [Developer & Contributor Guide (Run from Source)](#developer--contributor-guide-run-from-source)
-- [Repository Architecture Topology](#repository-architecture-topology)
-- [Golden Rules for Code Maintenance](#golden-rules-for-code-maintenance)
-- [Author & Contact](#author--contact)
+Two front ends share one analysis code base:
 
----
+- a **graphical application** (Qt) for interactive work, and
+- a **command-line tool**, `spectramap-cli`, for scripts, batch processing and reproducible analyses.
 
-## Overview
+Version 1.0.0 (release candidate).
 
-**SpectraMap** bridges raw optical characterization (Raman, Photoluminescence, general optical/electronic transport) and quantitative physical modeling. Developed for experimental researchers, it eliminates black-box approximations and manual peak fitting through:
+## Contents
 
-- **Non-Destructive Integrity:** Raw experimental intensity arrays are strictly preserved; background baselines and fit results are maintained in isolated analysis states with a full undo/redo history drawer.
-- **Rigorous Background Subtraction:** Supports local boundary polynomial regression and penalized Asymmetric Least Squares (AsLS / Whittaker–Eilers) to follow fluorescence curvature without slicing through peak areas.
-- **Objective Model Selection:** Automated lineshape fitting (Lorentzian, Gaussian, Pseudo-Voigt) penalized by the Bayesian Information Criterion ($\Delta\text{BIC}$) to prevent over-parameterization.
-- **Sub-Pixel Spatial Drift Alignment:** Uses quadratic Taylor refinement on reference substrate phonons (e.g., Si $520.7\text{ cm}^{-1}$ or Rayleigh zero) to calibrate laser/grating drift per pixel without lossy data resampling.
+1. [What SpectraMap does](#what-spectramap-does)
+2. [A tour of the application](#a-tour-of-the-application)
+3. [Installation](#installation)
+4. [Quick start: graphical application](#quick-start-graphical-application)
+5. [Quick start: command line](#quick-start-command-line)
+6. [Data formats](#data-formats)
+7. [How the analysis works](#how-the-analysis-works)
+8. [Validation and known limitations](#validation-and-known-limitations)
+9. [Repository layout](#repository-layout)
+10. [Testing](#testing)
+11. [Citing SpectraMap](#citing-spectramap)
+12. [Authors, data and acknowledgements](#authors-data-and-acknowledgements)
+13. [Licence](#licence)
 
----
+## What SpectraMap does
 
-## Visual Walkthrough & Features
+### 1D spectra
 
-### 1. Workspace Mode Selection
-Launch `SpectraMap` to access the unified landing card selector, routing directly into either the single-spectrum 1D workbench or the 2D hyperspectral mapping engine.
+- Imports two-column text files (CSV, TXT, DAT, TSV, ASC), with or without a header row, or reads X and Y from two separate one-column files (text or Excel).
+- Selects a region of interest (ROI) and removes a baseline (linear, polynomial or asymmetric least squares), over the whole spectrum or only the ROI.
+- Fits one or more peaks with a Lorentzian, Gaussian or pseudo-Voigt model and an optional local baseline.
+- Chooses the number of peaks automatically (one to five) by comparing models, or fits a number you set.
+- Reports the position, height, width (FWHM) and area of every peak with their uncertainties, together with R squared, the residual, AIC, BIC and other fit statistics.
+- Warns you in plain language when a fit should not be trusted.
+- Shifts the axis so that a reference line, for example the silicon line at 520.7 cm⁻¹, sits at its known position.
 
-<p align="center">
-  <img src="docs/screenshots/01_mode_selector.png" alt="Workspace Mode Selector" width="750" />
-</p>
+### 2D maps
 
----
+- Imports a map from its three files (header, spectral axis, intensity data); the files are recognised by their content.
+- Calibrates the axis of every pixel against a reference line, so that laser or spectrometer drift does not blur the maps.
+- Tests every pixel for a real peak, with control of the false-discovery rate, before fitting.
+- Fits the target peak or peaks in every pixel and classifies each fit as valid or rejected, with the reason.
+- Draws heat maps of the peak position, width, amplitude, intensity, area, residual and R squared, and exports them as images and tables.
 
-### 2. 1D Spectral Workbench
+### Trust and validation
 
-#### A. Interactive Ingestion & Region of Interest (ROI)
-Import standard `.txt`, `.csv`, or `.dat` multi-column spectral cuts. Drag visual ROI vertical boundaries on the live Matplotlib canvas with real-time coordinate synchronization.
+- All results come with uncertainties and quality flags.
+- The analysis is checked against synthetic spectra and maps whose true answer is known, against an independent least-squares fit, and against the signal-to-noise of real measurements. See [Validation and known limitations](#validation-and-known-limitations).
 
-<p align="center">
-  <img src="docs/screenshots/02_1d_import_roi.png" alt="1D Import and ROI" width="750" />
-</p>
+## A tour of the application
 
-#### B. Background Baseline Subtraction
-Toggle between edge-anchored polynomials and Whittaker–Eilers Asymmetric Least Squares (AsLS) with real-time tuning of the smoothing parameter $\lambda$ and asymmetry penalty $p$.
+### Start
 
-<p align="center">
-  <img src="docs/screenshots/03_1d_baseline_correction.png" alt="1D Baseline Correction" width="750" />
-</p>
+![The application at start-up](docs/images/01_start_window.png)
 
-#### C. Satellite Multi-Peak Deconvolution Window
-Open the dedicated deconvolution workbench to automatically detect peak centers using smoothed second-derivative negative minima and residual centroids. Inspect competing 1-to-5 peak models ranked by $\Delta\text{BIC}$, residual sum of squares ($RSS$), and reduced $\chi^2$.
+*The application opens with a choice between the 1D and the 2D workflow.*
 
-<p align="center">
-  <img src="docs/screenshots/04_1d_deconvolution_table.png" alt="1D Deconvolution Table" width="750" />
-</p>
+### 1D spectra
 
-#### D. Tabular & Publication Export
-Export high-resolution raster PNGs (up to 600 DPI) and publication-grade vector graphics (SVG, PDF). Export structured CSV tables embedding raw data, baseline, individual sub-peaks, total fit, pointwise residuals, and self-documenting `#` metadata headers.
+![Importing a 1D spectrum](docs/images/02_1d_import_preview.png)
 
-<p align="center">
-  <img src="docs/screenshots/05_1d_export_dialog.png" alt="1D Export Dialog" width="750" />
-</p>
+*Import a spectrum, choose the X and Y columns and inspect the whole measurement. The example is a synthetic Raman spectrum of MoS2 on SiO2/Si: the silicon line and the two MoS2 lines are visible.*
 
----
+![ROI and baseline](docs/images/03_1d_roi_baseline.png)
 
-### 3. 2D Hyperspectral Mapping & Spatial Diagnostics
+*Select the region of interest and correct the baseline. The example is a synthetic spectrum of MoS2 on PDMS with a fluorescence background.*
 
-#### A. Multi-File Import & Dimension Verification
-Load Header/Metadata files, X-dispersion vectors, and Y-intensity raster hypercubes. Inspect representative spectra (Mean, Median, Pointwise) alongside scan grid bounds.
+![A two-peak fit](docs/images/04_1d_fit_two_peaks.png)
 
-<p align="center">
-  <img src="docs/screenshots/06_2d_import_preview.png" alt="2D Import Preview" width="750" />
-</p>
+*Fit the peaks. The table lists the position, width, height and area of each peak with its uncertainty, and the residual shows how well the model describes the data.*
 
-#### B. Sub-Pixel Reference Drift Calibration
-Correct mechanical grating backlash and thermal sample drift by tracking a reference peak across every pixel. Parabolic 3-point Taylor refinement determines exact centroid shifts down to sub-pixel resolution.
+![Automatic peak-count comparison](docs/images/05_1d_deconvolution_auto.png)
 
-<p align="center">
-  <img src="docs/screenshots/07_2d_drift_calibration.png" alt="2D Drift Calibration" width="750" />
-</p>
+*The deconvolution window fits one to five peaks, compares the models and recommends one. The example is a synthetic PL spectrum with exciton, trion and B-exciton components.*
 
-#### C. Batch High-Throughput Heatmap Generation
-Execute an adaptive two-pass windowing fit across thousands of spatial raster points. Generate 2D spatial property tensors:
-- **Peak Position:** Strain, doping, and localized phase variations.
-- **FWHM / Linewidth:** Crystallinity, defect density, and mode lifetime.
-- **Integrated Area / Amplitude:** Flake thickness and oscillator strength.
-- **$R^2$ / Residual Quality:** Statistical convergence reliability.
+![Deconvolution diagnostics](docs/images/06_1d_deconvolution_diagnostics.png)
 
-<p align="center">
-  <img src="docs/screenshots/08_2d_heatmap_generation.png" alt="2D Heatmap Generation" width="750" />
-</p>
+*The peak parameters with their uncertainties, the reason every model was accepted or rejected, and the diagnostics of the recommended fit. Here the overlap of the trion and A-exciton peaks and the structure left in the residual are reported.*
 
-#### D. Interactive Diagnostics & Single-Pixel Inspector
-Zoom into spatial sub-regions, adjust dynamic colormaps, apply SNR outlier masks, and double-click any spatial coordinate to summon the 3-panel **Single-Pixel Inspector** (Full ROI fit, zoomed $\pm 3\times\text{FWHM}$ lineshape, and pointwise residuals).
+![Exporting 1D results](docs/images/07_1d_export.png)
 
-<p align="center">
-  <img src="docs/screenshots/09_2d_pixel_window_diagnostics.png" alt="Single-Pixel Inspector Diagnostics" width="750" />
-</p>
+*Export the curves, the peak table and the figure.*
 
-#### E. Heatmap Matrix & CSV Export
-Export full spatial 2D matrices as CSV arrays alongside formatted figures with embedded physical scale bars and colorbars.
+### 2D maps
 
-<p align="center">
-  <img src="docs/screenshots/10_2d_heatmap_export.png" alt="2D Heatmap Export" width="750" />
-</p>
+![Importing a map](docs/images/08_2d_import_map.png)
 
----
+*Import a map: the header, X-axis and intensity files are detected, and the map size and a spectrum preview are shown.*
 
-## Quick Start Guide for Lab Users (No Coding Required)
+![Axis calibration](docs/images/09_2d_calibration.png)
 
-No Python, Anaconda, or terminal commands are needed on the destination computer.
+*Calibrate every pixel against a reference line such as the silicon line at 520.7 cm⁻¹.*
 
-### Step 1: Download the Release
-Download the packaged release archive:
-`SpectraMap_v2.2_Windows_x64.zip`
+![Fit settings](docs/images/10_2d_fit_settings.png)
 
-### Step 2: Extract the Folder
-> **Important:** Do **not** run the executable directly from inside the `.zip` archive.
-1. Right-click `SpectraMap_v2.2_Windows_x64.zip` and select **Extract All...**.
-2. Extract it to a permanent folder on your computer (e.g., `C:\Program Files\SpectraMap` or `C:\Users\<YourUsername>\Documents\SpectraMap`).
+*Choose the region, the target peak, the model, the baseline and the quality limits.*
 
-### Step 3: Create a Desktop Shortcut
-1. Open the extracted folder.
-2. Locate `SpectraMap.exe` (displaying the blue spectral lattice logo).
-3. Right-click `SpectraMap.exe` $\to$ select **Show more options** (on Windows 11) $\to$ **Send to** $\to$ **Desktop (create shortcut)**.
+![Peak-position map](docs/images/11_heatmap_peak_position.png)
 
-<p align="center">
-  <img src="docs/screenshots/11_desktop_shortcut_guide.png" alt="Desktop Shortcut Guide" width="600" />
-</p>
+*Heat map of the fitted peak position.*
 
-### Step 4: First Launch Note
-On the very first launch, Windows SmartScreen may show a prompt: *"Windows protected your PC — Unknown publisher"*.
-- Click **More info**.
-- Click **Run anyway**.
-*(This occurs solely because in-house academic software does not use a commercial digital signing certificate).*
+![Width map](docs/images/12_heatmap_fwhm.png)
 
----
+*Heat map of the fitted peak width (FWHM).*
 
-## Developer & Contributor Guide (Run from Source)
+![Quality map](docs/images/13_heatmap_r2_status.png)
 
-For developers extending lineshapes, adding baseline routines, or modifying the Qt interface:
+*Heat map of R squared, or of the pixel status, with rejected pixels visible.*
 
-### 1. Prerequisites
-- 64-bit Python 3.10 or higher.
-- Git.
+![Single-pixel fit](docs/images/14_heatmap_pixel_fit.png)
 
-### 2. Clone the Repository
+*Select a pixel to see its spectrum and fit.*
+
+![Style and export](docs/images/15_heatmap_style_export.png)
+
+*Adjust the appearance of a map and export it.*
+
+### The same analyses from the command line
+
+![Figure written by fit1d](docs/images/16_cli_fit1d_figure.png)
+
+*The figure written by `spectramap-cli fit1d` for the example spectrum.*
+
+![Map written by map2d](docs/images/17_cli_map_position.png)
+
+*The peak-position map written by `spectramap-cli map2d`.*
+
+## Installation
+
+**Requirements.** Python >=3.11. SpectraMap was developed and tested on Windows 11 with Python 3.14. The runtime dependencies, installed automatically, are: PySide6, matplotlib, numpy, pandas, scipy, openpyxl and xlrd.
+
 ```bash
-git clone https://github.com/Sherlock-191b/SpectraMap_1D-2D-Plotting-app.git
-cd SpectraMap_1D-2D-Plotting-app
+git clone https://github.com/Sherlock-191b/SpectraMap.git
+cd SpectraMap
+python -m venv .venv
 ```
 
-### 3. Create a Virtual Environment & Install Dependencies
-```bash
-python -m venv venv
-venv\Scripts\activate
+Activate the environment (Windows PowerShell: `.venv\Scripts\Activate.ps1`; Linux and macOS: `source .venv/bin/activate`), then install:
 
-pip install --upgrade pip
-pip install -r requirements.txt
+```bash
+pip install .
 ```
 
-*(Ensure `PySide6`, `numpy`, `scipy`, `matplotlib`, `pandas`, `openpyxl`, and `Pillow` are installed).*
+Check the installation:
 
-### 4. Run the Application
 ```bash
-python main.py
+spectramap-cli --version
 ```
 
-### 5. Build the Standalone Windows Executable
-To bundle the repository into a distributable Windows application:
+Start the graphical application with:
+
 ```bash
-# 1. Generate multi-resolution icons (if modifying the icon)
-python generate_icon.py
-
-# 2. Compile via PyInstaller using the production spec file
-pyinstaller SpectraMap.spec --clean
+spectramap
 ```
-The output directory will be compiled at `dist/SpectraMap/` containing `SpectraMap.exe`.
 
----
+For development, install in editable mode together with the test tools: `pip install -e ".[test]"`.
 
-## Repository Architecture Topology
+## Quick start: graphical application
 
-The codebase uses a 6-layer decoupled design to prevent UI logic from interfering with mathematical state or numerical calculations:
+### 1D spectra
+
+1. Start the application and choose the 1D workflow (screenshot 01).
+2. Import a file, choose the X and Y columns, and inspect the spectrum (02). The folder `examples/synthetic/raman_1d/` has ready-made spectra.
+3. Select an ROI around the peaks you want to fit. If the background is sloped or curved, correct the baseline first (03).
+4. Choose the peak model, the local baseline and the number of peaks, then run the fit (04).
+5. For overlapping peaks, open the deconvolution window. Use *Auto Select 1-5 Peaks* to compare models and *Accept Recommended Result* to take the recommendation, or *Manual Peak Count* to set the number yourself (05, 06).
+6. Read the peak table, the residual and any warnings, then export the results (07).
+
+### 2D maps
+
+1. Choose the 2D workflow and import a map folder (08). The folder `examples/synthetic/raman_map_2d/mos2_on_sio2/` is a ready-made example.
+2. If the axis drifts from pixel to pixel, calibrate against a reference line (09).
+3. Set the region, the target peak and the quality limits (10), then run the fit.
+4. Open the heat maps (11, 12), check the quality map (13) and inspect single pixels (14).
+5. Adjust the style and export the maps and the tables (15).
+
+## Quick start: command line
+
+Every command writes its results to the folder given with `--output-dir`. Use `--help` after any command for all options.
+
+### Fit a 1D spectrum
+
+```bash
+spectramap-cli fit1d examples/synthetic/raman_1d/mos2_on_sio2.csv \
+    --roi 360 430 --peaks 2 --fit-baseline Linear \
+    --output-dir results/mos2 --figure-format png
+```
+
+It writes the curves, the peak table with uncertainties, a JSON summary and the figure, and prints a report. Use `--peaks auto` to let SpectraMap choose the number of peaks. The report ends with a warning for every result that should not be trusted, for example when the region contains no peak:
+
+```bash
+spectramap-cli fit1d examples/synthetic/raman_1d/mos2_on_sio2.csv \
+    --roi 430 480 --peaks 1 --fit-baseline Linear --output-dir results/no_peak
+```
 
 ```text
-SpectraMap_1D-2D-Plotting-app/
-├── src/raman_plotter/
-│   ├── core/           # Immutable state models (OneDAnalysisState), undo/redo manager
-│   ├── data/           # Parsers, coordinate integrity checks, monotonicity gates
-│   ├── analysis/       # Non-linear regression, AsLS baselines, lineshapes, drift calibration
-│   ├── visualization/  # Matplotlib styling, colormap normalizers, scalebars
-│   ├── gui/            # PySide6 windows, dialogs, async worker threads (fit_worker.py)
-│   └── export/         # Self-documenting CSV tables, metadata logging, image exporters
-├── icon/
-│   ├── generate_icon.py # Programmatic vector-to-raster icon generator
-│   ├── app_icon.ico     # Windows application icon
-│   └── app_icon.png     # Documentation logo
-├── docs/screenshots/    # Documentation and manual walkthrough images
-├── LICENSE              # GNU General Public License v3.0
-├── AUTHORS.md           # Authorship and institutional attribution
-├── CITATION.cff         # Automated GitHub & BibTeX citation metadata
-├── requirements.txt     # Pinned Python dependencies
-├── main.py              # Application entry point
-└── SpectraMap.spec      # PyInstaller standalone freeze configuration
+Warning: 1 component(s) lie too close to an ROI boundary.
+Warning: The fit is classified as invalid.
+Warning: R squared 0.124 is below 0.85.
+Warning: Peak 1: the FWHM uncertainty is 134% of the width.
+Warning: Peak 1: the height is 3.0 times the noise level, below 5.
 ```
 
-| Architectural Layer | Path | Core Responsibility |
-| :--- | :--- | :--- |
-| **Ingestion Tier** | `data/` | Parses multi-encoding files, validates strict array monotonicity, and checks 2D tensor dimensions. |
-| **State Model Tier** | `core/` | Holds immutable session snapshots and linear undo/redo state stacks (`OneDHistoryManager`). |
-| **Numerical Tier** | `analysis/` | Executes Levenberg–Marquardt optimization, AsLS minimization, multi-start seeding, and drift calibration. |
-| **Graphics Tier** | `visualization/` | Handles canvas-agnostic rendering, dynamic aspect-ratio constraints, and colorbar layouts. |
-| **Interface Tier** | `gui/` | Houses PySide6 windows, interactive splitters, live ROI cursors, and background threads (`QThread`). |
-| **Export Tier** | `export/` | Generates `#` commented metadata tables, structured CSV logs, and vector figures. |
+To correct a constant axis offset first, give the reference line:
 
----
+```bash
+spectramap-cli fit1d my_spectrum.txt --roi 360 430 --peaks 2 \
+    --reference-position 520.7 --reference-range 500 540 --output-dir results/calibrated
+```
 
-## Golden Rules for Code Maintenance
+The axis is shifted so that the line fitted in `--reference-range` sits at `--reference-position`. The shift is printed and recorded in the JSON summary; your file is not changed.
 
-If you are modifying or extending this codebase:
+### Fit a 2D map
 
-1. **Understand Before Pasting:** If you use LLMs or external code snippets to implement features, make sure you understand every single line, array operation, and signal connection before committing it. If you cannot explain what a snippet does line-by-line, do not add it to the codebase.
-2. **Validate Mathematical Outputs:** A running script does not mean the physics is correct. Always audit curve areas, baseline boundaries, and $\Delta\text{BIC}$ outputs against known ground-truth spectra before saving.
-3. **Preserve Architectural Decoupling:** Never run heavy numerical curve fitting or baseline regressions directly inside GUI button handlers. All mathematical logic belongs in `analysis/`, background operations belong in `fit_worker.py`, and data persistence belongs in `core/`.
-4. **Use Version Control:** Always branch and test changes locally with `python main.py` before rebuilding the `.exe` via PyInstaller.
+```bash
+spectramap-cli map2d examples/synthetic/raman_map_2d/mos2_on_sio2 \
+    --roi 390 420 --reference-position 520.7 --reference-range 505 535 \
+    --peak 404.5 --quantity peak_position --quantity fwhm \
+    --output-dir results/map
+```
 
----
+It writes the fitted parameters of every pixel (CSV), a JSON summary and, on request, heat-map figures. Settings such as the minimum R squared are changed with `--fit-setting KEY=VALUE`, for example `--fit-setting minimum_r_squared=0.4`.
 
-## Author & Contact
+### Create synthetic data and run the validation
 
-**Sanju S. Pillai**  
-Project Assistant  
-Department of Physics, Indian Institute of Technology Kanpur (IIT Kanpur)  
-Kanpur, Uttar Pradesh, India – 208016  
+```bash
+spectramap-cli synth --help
+spectramap-cli validate --output-dir validation_run --quick
+```
 
-- **Email:** [sanju19111@gmail.com](mailto:sanju19111@gmail.com)  
-- **Repository:** [https://github.com/Sherlock-191b/SpectraMap_1D-2D-Plotting-app.git](https://github.com/Sherlock-191b/SpectraMap_1D-2D-Plotting-app.git)
+`synth` creates synthetic spectra and maps with a known truth. `validate` runs the validation experiments and writes tables, figures and a Markdown report (see [Validation](#validation-and-known-limitations)).
+
+## Data formats
+
+**1D spectra.** Two columns of numbers separated by tabs, commas or spaces, with or without a header row. In the graphical application, X and Y can also be read from two separate one-column files, in text or Excel format (.xlsx, .xls, .xlsm). For any other Excel table, save the sheet as CSV first. The X column is sorted on import. Repeated X values are reported, with the option to average them, because they usually mean a damaged or concatenated file.
+
+**2D maps.** Three files in one folder: a header file that describes the map, a file with the spectral axis, and a file with the intensities. The files are recognised by their content. Two storage orders of the intensity file are supported, one spectrum per pixel or one spectral point per scan position.
+
+**Examples.** `examples/synthetic/` holds synthetic spectra and maps together with a JSON file that states the true parameters of each. `examples/experimental/` is reserved for measured data; see its README for what is included.
+
+## How the analysis works
+
+### 1D fits
+
+Peaks are modelled by a Lorentzian, a Gaussian or a pseudo-Voigt function, all written in terms of the position, height and full width at half maximum (FWHM). A constant, linear or quadratic local baseline can be fitted together with the peaks. The parameters are found by non-linear least squares, and their uncertainties come from the covariance of the fit. Peaks can be positive, negative, or both.
+
+For each fit SpectraMap reports R squared, the residual sum of squares and RMSE, the reduced chi-squared, AIC, BIC and the Durbin-Watson statistic of the residuals.
+
+**Automatic peak count.** Models with one to five peaks are fitted from several starting points. The selection starts at one peak and adds one peak at a time. A larger model is accepted only if it passes all of the following tests, and the first model that fails ends the search:
+
+- It contains no weak, edge, too narrow or too broad component.
+- The BIC improves by at least 10, and the simpler model does not already fit to within the noise.
+- The weakest peak is at least five times the noise, which is estimated from the second differences of the data, and every height is at least three times its uncertainty.
+- Unless the added peak is at least 1.5 linewidths from every other peak, it removes at least half of the misfit that remains above the noise, and its improvement is at least twice that of the still larger models. This limits extra peaks that compensate for a wrong line shape, but it cannot rule them out (see the limitations below).
+- Two components closer than 0.75 linewidth must be at least 0.5 linewidth apart, with centres that differ by at least three standard errors.
+
+The last accepted model is recommended, and the reason for each rejected model is shown.
+
+**Review warnings.** `fit1d` adds a warning when the fit is classified as invalid, when R squared is below 0.85, when the uncertainty of a width is more than 30% of the width, or when a peak is lower than five times the noise level, which is estimated from the point-to-point scatter of the residual.
+
+### 2D maps
+
+1. **Calibration (optional).** In every pixel the reference line is fitted and the axis is shifted so that the line sits at its known position.
+2. **Peak evidence.** Every pixel is tested for a real peak in the region. The tests are controlled for the false-discovery rate, so that a map of noise does not fill with spurious peaks.
+3. **Fitting.** The target peak is fitted in a local window around it. Each fit is classified as valid or rejected, with the reason (no peak, low signal, invalid parameters, failed fit or low R squared). By default a fit needs R squared of at least 0.85 and a peak at least three times the local noise.
+4. **Maps and tables.** Valid pixels are drawn in the heat maps; all pixels, with their status, are in the CSV.
+
+## Validation and known limitations
+
+The analysis is checked with synthetic data whose true answer is known. The results, tables and figures are in [`docs/validation/`](docs/validation/README.md); the report [`validation_report.md`](docs/validation/validation_report.md) lists every experiment with its table.
+
+| Experiment | Question |
+|---|---|
+| `recovery_vs_noise` | How accurately is an isolated peak recovered in a map as the noise grows? |
+| `overlap_bias` | How much does a neighbouring line bias a one-peak fit? |
+| `calibration_accuracy` | How accurate is the per-pixel axis calibration? |
+| `detection_performance` | How many real peaks does the peak-evidence test find, and how many false ones? |
+| `r_squared_limit` | What does the minimum R squared do to accepted pixels? |
+| `scenario_recovery` | How accurate are 1D fits for the sample types of the measured archive? |
+| `pl_resolution` | When can an exciton and a trion be separated? |
+| `independent_comparison` | Do the fits agree with a plain least-squares fit of the same points? |
+| `measured_recovery` | How accurate are 1D fits at the signal-to-noise of real measurements? |
+| `runtime_scaling` | How long do the calibration and the fit take? |
+
+![Accuracy at the signal-to-noise of real spectra](docs/validation/measured_recovery.png)
+
+*Position error, width bias and the coverage of the reported uncertainties for spectra built from real measurements. The shaded band is the signal-to-noise range of the measured spectra.*
+
+**Known limitations**
+
+- The reported uncertainties are statistical. They do not include the error that arises when the true line shape differs from the fitted model.
+- Automatic peak-count selection assumes that the chosen line shape is right. In a synthetic test with one to three Lorentzian, Gaussian or pseudo-Voigt peaks (signal-to-noise ratios of 30 and 1000), the recommended count was never too high when the fitted shape matched the data (0 of 72 spectra), and it was too high in 8 of 48 spectra when it did not. A single Gaussian line fitted with Lorentzians was reported as two components every time. Peaks 0.6 linewidths apart, and three unequal Gaussian or pseudo-Voigt peaks one linewidth apart, are often reported with fewer peaks than are present. When two selected components of similar width lie within about 0.7 linewidths of each other, repeat the fit with the pseudo-Voigt model and compare the two. [examples/selection_line_shape_check.py](examples/selection_line_shape_check.py) repeats the test (a few minutes).
+- A single-peak fit of a PL band that consists of an exciton and a trion is biased by a few meV, because the band is not one Lorentzian.
+- A two-peak fit separates an exciton from a trion reliably only when their separation is at least about one linewidth. Closer pairs can give a wrong trion position without any failure being reported.
+- Peaks lower than about five times the residual noise give unreliable widths and positions; `fit1d` warns about them.
+- A strongly overlapping neighbour biases the width of a one-peak fit, especially with a wide fit window.
+- A constant axis offset between spectra is removed only if you give a reference line.
+
+## Repository layout
+
+```text
+src/spectramap/
+    core/                             data models, constants, errors
+    data/                             file readers and validators
+    analysis/                         baselines, peak models, fitting, quality control, calibration
+    export/                           tables, figures and summaries
+    visualization/                    map figures and quantity labels
+    resources/                        the application icon
+    gui/                              the Qt application
+    workflows/                        the 1D and 2D analyses without the interface
+    cli.py                            the command-line tool
+    validation*.py, synthetic_*.py    synthetic data and the validation
+tests/                                the test suite
+examples/                             synthetic example data, folders for measured data, and the line-shape check
+docs/                                 images and validation results
+tools/                                the script that generates the application icon
+main.py                               starts the application from a source checkout
+```
+
+## Testing
+
+```bash
+pip install -e ".[test]"
+pytest --cov=spectramap --cov-report=term-missing
+```
+
+The test suite has more than 5,000 tests and covers 100% of the statements of the package. The tests of the graphical interface run offscreen and need no display.
+
+## Citing SpectraMap
+
+If you use SpectraMap in your work, please cite the paper that describes it and the archived release:
+
+- *[Paper reference in Computer Physics Communications: to be added]*
+- *[Software archive DOI (Zenodo): to be added]*
+
+A `CITATION.cff` file with the same information is part of the repository.
+
+## Authors, data and acknowledgements
+
+| Author | Contribution | ORCID |
+|---|---|---|
+| Sanju S Pillai | Software design and implementation; experimental data acquisition | [ORCID: to be added] |
+| Sudipta Dubey | Original idea | [ORCID: to be added] |
+
+*The corresponding author is to be confirmed.*
+
+**Acknowledgements.** Renaissance Hansda acquired part of the experimental data and tested the graphical interface.
+
+**Measured data.** [Instrument specification: spectrometer, laser wavelength, grating, objective and acquisition settings: to be added]
+
+**Funding.** This work was supported by the Department of Science and Technology (DST), Government of India, project number DST/PHY/2024568.
+
+## Licence
+
+Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey. SpectraMap is free software: you can redistribute it and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License or, at your option, any later version. It is distributed without any warranty. See [LICENSE](LICENSE).

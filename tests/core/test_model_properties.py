@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Derived properties of the core data models and the property lookup of FitResultMap.
 
 The properties are called on small stand-in objects, so the tests do not depend on

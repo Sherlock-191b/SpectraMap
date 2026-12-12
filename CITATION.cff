@@ -2,12 +2,25 @@ cff-version: 1.2.0
 message: "If you use SpectraMap in your research, please cite it using this metadata."
 title: "SpectraMap: Quantitative 1D and 2D Spectroscopic Analysis Workbench"
 version: "1.0.0"
-date-released: "2026-11-25"
-license: "GPL-3.0"
+license: "GPL-3.0-or-later"
+repository-code: "https://github.com/Sherlock-191b/SpectraMap"
+abstract: "SpectraMap is a Python application for the quantitative analysis of 1D spectra and 2D spectral maps, developed for Raman and photoluminescence measurements of two-dimensional materials. It fits peaks with uncertainties, chooses the number of peaks automatically, calibrates the axis of every pixel in a map, and reports how far each result can be trusted."
+keywords:
+  - "Raman"
+  - "photoluminescence"
+  - "spectroscopy"
+  - "hyperspectral mapping"
+  - "peak fitting"
+  - "2D materials"
 authors:
   - given-names: "Sanju"
     family-names: "S Pillai"
     affiliation: "Quantum Materials and Devices Lab, Department of Physics, IIT Kanpur"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"  (placeholder: to be added)
   - given-names: "Sudipta"
     family-names: "Dubey"
     affiliation: "Quantum Materials and Devices Lab, Department of Physics, IIT Kanpur"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"  (placeholder: to be added)
+# date-released: to be set when the version is tagged.
+# doi: to be added when the Zenodo archive exists.
+# preferred-citation: to be added when the paper in Computer Physics Communications is published.

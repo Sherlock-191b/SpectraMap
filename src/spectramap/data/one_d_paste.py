@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Build a 1D dataset from pasted or typed values (the "Paste data" option)."""
 
 from __future__ import annotations

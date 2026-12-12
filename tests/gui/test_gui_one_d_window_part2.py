@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 1D window, second part: analysis state, history, ROI, baseline, ROI fitting and seed helpers."""
 
 from types import SimpleNamespace

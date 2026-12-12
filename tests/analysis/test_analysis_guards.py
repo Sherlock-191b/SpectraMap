@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Guard branches of the analysis helpers (statistics, runs test, sign choice, errors, baselines)."""
 
 import inspect

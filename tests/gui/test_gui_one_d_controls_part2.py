@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 1D control panel, second part: seed table sync, and the baseline, peak, fitting, deconvolution and export sections."""
 
 import pytest

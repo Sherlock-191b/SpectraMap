@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Conversion between map coordinates, cells and stage positions for the overlay picker."""
 
 from types import SimpleNamespace

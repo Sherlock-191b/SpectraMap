@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Small tests that close the last uncovered lines of earlier GUI test files."""
 
 from types import SimpleNamespace

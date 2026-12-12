@@ -1,4 +1,7 @@
-﻿"""The overlay window, second part: closing, spectrum and fit cutting, plot refresh, exports and the demo adapter."""
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The overlay window, second part: closing, spectrum and fit cutting, plot refresh, exports and the demo adapter."""
 
 import re
 from pathlib import Path

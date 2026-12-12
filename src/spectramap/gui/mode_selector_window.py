@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 from PySide6.QtCore import Qt
 
 from PySide6.QtWidgets import (
@@ -14,6 +17,7 @@ from .dialogs import (
     show_busy_dialog,
     show_error_dialog,
 )
+from .. import __version__
 
 
 class ModeSelectorWindow(QMainWindow):
@@ -122,7 +126,7 @@ class ModeSelectorWindow(QMainWindow):
         )
 
         version_label = QLabel(
-            "Version 2.2  •  Developed by Sanju"
+            f"Version {__version__}  •  Developed by Sanju S Pillai"
         )
 
         version_label.setStyleSheet(

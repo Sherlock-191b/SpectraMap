@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 1D control panel, first part: sections, import and ROI controls, plot settings, baseline, peak and fit helpers."""
 
 import pytest

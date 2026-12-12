@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The undo/redo history list and the quality-filter sliders."""
 
 from types import SimpleNamespace

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The main window, last part: manual peaks, target resolution, workflow summary, calibration, fitting and heat-map hand-over."""
 
 from types import SimpleNamespace

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Fit-quality checks: parameter validity, status, flags and reasons."""
 
 import numpy as np

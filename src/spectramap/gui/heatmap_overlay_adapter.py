@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Adapter that lets the overlay picker use the heat-map canvas."""
 
 from __future__ import annotations

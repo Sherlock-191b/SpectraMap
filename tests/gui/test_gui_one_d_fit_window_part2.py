@@ -1,4 +1,7 @@
-﻿"""The 1D fit-results window, second part: component, baseline and export controls, wiring, report text and drawing."""
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The 1D fit-results window, second part: component, baseline and export controls, wiring, report text and drawing."""
 
 from dataclasses import replace
 from types import SimpleNamespace

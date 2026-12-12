@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Fill-under-peaks drawing and the view helpers of the shared plot settings."""
 
 import dataclasses

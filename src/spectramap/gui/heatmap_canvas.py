@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
 
 import numpy as np
 
@@ -20,6 +22,7 @@ from ..core.map_geometry import (
     Orientation,
 )
 
+from ..visualization.quantity_labels import quantity_unit
 from ..visualization.colorbar_manager import (
     create_colorbar,
     remove_colorbar,
@@ -189,36 +192,10 @@ class HeatmapCanvas(FigureCanvasQTAgg):
 
     def _quantity_unit(self, quantity: str) -> str:
         """Return the display unit for a mapped property, from the header."""
-        metadata = (
-            self.application_dataset
-            .spectral_dataset
-            .metadata
+        return quantity_unit(
+            quantity,
+            self.application_dataset.spectral_dataset.metadata,
         )
-
-        axis_unit = str(
-            getattr(metadata, "x_axis_unit", "") or ""
-        ).strip()
-        data_unit = str(
-            getattr(metadata, "data_unit", "") or ""
-        ).strip()
-
-        if quantity in {"peak_position", "fwhm"}:
-            return axis_unit or "arb. units"
-
-        if quantity in {
-            "peak_amplitude",
-            "peak_intensity",
-            "fit_residual",
-        }:
-            return data_unit or "arb. units"
-
-        if quantity == "peak_area":
-            if axis_unit and data_unit:
-                return f"{data_unit} × {axis_unit}"
-
-            return "arb. units"
-
-        return "arb. units"
 
     def get_selected_fit_result_map(self) -> FitResultMap:
         """Return the result map for the currently selected peak."""

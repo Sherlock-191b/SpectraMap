@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Statistical test for "is there a real peak in this ROI?".
 
 Unit-free: works in sample-index space, so it does not care about nm, cm^-1,

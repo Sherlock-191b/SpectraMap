@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Whole-map fitting drivers: storing results, per-pixel calibration and target-peak fitting."""
 
 from types import SimpleNamespace

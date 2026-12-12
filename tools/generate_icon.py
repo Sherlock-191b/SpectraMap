@@ -1,3 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""Generate the application icon (PNG and ICO) in src/spectramap/resources.
+
+Run from the project root after installing the extra that provides Pillow:
+
+    pip install -e ".[tools]"
+    python tools/generate_icon.py
+"""
 
 from pathlib import Path
 import matplotlib.patches as patches

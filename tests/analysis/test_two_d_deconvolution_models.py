@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Deconvolution building blocks: components, result map and line shapes.
 
 (The fitting and storage functions of two_d_deconvolution.py are covered in later files.)

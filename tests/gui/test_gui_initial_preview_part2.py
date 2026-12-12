@@ -1,4 +1,7 @@
-﻿"""The initial preview, last part: spectrum drawing, ROI editing, mouse handling, calibration and peaks."""
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The initial preview, last part: spectrum drawing, ROI editing, mouse handling, calibration and peaks."""
 
 from types import SimpleNamespace
 

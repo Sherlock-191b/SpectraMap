@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 1D plot canvas: data layers, fit overlays, seed markers and ROI dragging."""
 
 import dataclasses

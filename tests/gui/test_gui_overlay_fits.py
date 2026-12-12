@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Fit curves for the overlay window: providers, normalisation, stacking and drawing."""
 
 from types import SimpleNamespace

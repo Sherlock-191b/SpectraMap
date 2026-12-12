@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The three-panel plot of one pixel: ROI fit, zoom around the peak, residual."""
 
 import matplotlib

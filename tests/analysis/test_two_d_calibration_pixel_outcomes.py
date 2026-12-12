@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Per-pixel outcomes of calibrate_dataset, driven by a stubbed reference-peak search."""
 
 from types import SimpleNamespace

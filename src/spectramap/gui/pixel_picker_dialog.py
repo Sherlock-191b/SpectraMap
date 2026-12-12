@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Heatmap preview where clicking adds pixels to the overlay list.
 
 The adapter supplies the map. It needs these methods:

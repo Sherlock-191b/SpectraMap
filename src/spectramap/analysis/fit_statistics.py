@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Shared least-squares fit statistics for 1D and 2D fitting.
 
 All functions work in the data's own units and accept array-likes.

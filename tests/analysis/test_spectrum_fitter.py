@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Single-spectrum peak fitting (the engine behind the 2D pixel fits)."""
 
 import numpy as np
@@ -439,7 +442,7 @@ class TestRejections:
         result = fit_single_spectrum(x, y, "Gaussian", {"minimum_r_squared": 0.99999})
 
         assert result.fit_status == "low_r_squared"
-        assert result.error_message == "Fit classified as low_r_squared"
+        assert "R squared" in result.error_message and "is below the minimum" in result.error_message
         assert result.peak_position == pytest.approx(50.0, abs=0.1)
 
     def test_low_signal_status(self, clean_peak):

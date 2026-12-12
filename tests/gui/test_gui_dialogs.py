@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Message boxes, file dialogs and the busy dialog (Qt dialogs are replaced by recorders)."""
 
 from pathlib import Path

@@ -1,4 +1,7 @@
-﻿"""The 1D window, first part: construction, signal wiring, single-column reading, the import paths and set_dataset."""
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The 1D window, first part: construction, signal wiring, single-column reading, the import paths and set_dataset."""
 
 from functools import reduce
 from pathlib import Path
@@ -287,6 +290,13 @@ class TestReadingSingleColumns:
 
         with pytest.raises(ValueError, match=r"values\.xlsx contains NaN or infinity"):
             window._read_single_numeric_column("values.xlsx")
+
+    def test_a_real_xlsx_file_is_read(self, window, tmp_path):
+        path = tmp_path / "x.xlsx"
+        pd.DataFrame([["X"], [1.5], [2.5], [3.5]]).to_excel(path, index=False, header=False)
+
+        assert window._read_single_numeric_column(path).tolist() == [1.5, 2.5, 3.5]
+
 
 
 class TestDuplicateChoice:

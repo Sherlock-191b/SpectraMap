@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """SpectraMap application start-up: logging, error handling and the Qt event loop."""
 
 from __future__ import annotations

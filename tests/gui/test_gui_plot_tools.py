@@ -1,4 +1,7 @@
-﻿"""The vertical plot toolbar: modes, zoom history, inspection readout, picking."""
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The vertical plot toolbar: modes, zoom history, inspection readout, picking."""
 
 from types import SimpleNamespace
 

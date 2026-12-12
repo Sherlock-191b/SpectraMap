@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Map geometry and display orientation for 2D spectral maps.
 
 Pure NumPy, no GUI imports, so it can be unit-tested on its own.

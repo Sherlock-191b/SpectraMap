@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Peak candidates for the 2D ROI (thin wrapper around the shared detector)."""
 
 from types import SimpleNamespace

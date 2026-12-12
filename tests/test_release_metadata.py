@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Consistency checks between the package, its metadata and the citation file."""
 
 import ast
@@ -86,3 +89,12 @@ def test_launch_command_points_to_a_callable():
     module = importlib.import_module(module_name)
 
     assert callable(getattr(module, function_name))
+
+
+def test_command_line_entry_point_points_to_a_callable():
+    import importlib
+
+    project = _read_project(pytest.importorskip("tomllib"))
+    module_name, function_name = project["scripts"]["spectramap-cli"].split(":")
+
+    assert callable(getattr(importlib.import_module(module_name), function_name))

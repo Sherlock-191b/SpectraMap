@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 1D deconvolution window, third part: manual seeding, seed reading, seed markers and the start of a run."""
 
 from types import SimpleNamespace

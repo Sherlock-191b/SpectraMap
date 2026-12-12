@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
 
 def apply_title_style(axes, settings):
     """Apply title text, visibility, font, color, weight, and alignment."""

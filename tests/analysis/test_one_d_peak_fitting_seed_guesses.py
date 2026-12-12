@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Seed handling, positive-peak guesses, pooled guesses, peak splitting and centre sets (1D multi-peak fitter)."""
 
 from types import SimpleNamespace

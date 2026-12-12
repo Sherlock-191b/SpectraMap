@@ -1,4 +1,7 @@
-﻿"""The overlay window, first part: the colour button, controls, style handling, selection table and picker."""
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The overlay window, first part: the colour button, controls, style handling, selection table and picker."""
 
 from dataclasses import replace
 from types import SimpleNamespace

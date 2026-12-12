@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Pixel selection model for overlay plots.
 
 Pure NumPy and standard library, so it can be tested without a GUI.

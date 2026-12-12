@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Multistart fit, peak result assembly, curvature and residual seed detection (1D multi-peak fitter)."""
 
 import numpy as np

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Legacy peak functions, baselines and analytic FWHM/area helpers."""
 
 import numpy as np

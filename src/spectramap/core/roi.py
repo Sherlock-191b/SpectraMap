@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Region of interest (ROI) shared by the 1D and 2D plotters."""
 
 from __future__ import annotations

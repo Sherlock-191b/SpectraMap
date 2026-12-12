@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Spreadsheet-style dialog for typing or pasting X and Y values."""
 
 from __future__ import annotations

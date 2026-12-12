@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Result writing and progress reporting of the full-grid deconvolution loop."""
 
 from types import SimpleNamespace

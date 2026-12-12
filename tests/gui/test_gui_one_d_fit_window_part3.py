@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 1D fit-results window, last part: baseline and residual drawing, styling, legend, exports and module helpers."""
 
 from types import SimpleNamespace

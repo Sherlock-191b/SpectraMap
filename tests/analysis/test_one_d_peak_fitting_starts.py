@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Starting guesses, bounds and multistart candidates for the 1D multi-peak fit."""
 
 import numpy as np

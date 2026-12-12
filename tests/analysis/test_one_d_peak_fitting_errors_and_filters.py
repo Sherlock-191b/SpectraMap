@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Error handling and filters of the 1D multi-peak fitter helpers."""
 
 import numpy as np

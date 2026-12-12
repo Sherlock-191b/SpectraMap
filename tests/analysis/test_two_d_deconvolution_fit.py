@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Representative-spectrum fit, label repair and pixel seeding helpers of the deconvolution module."""
 
 import numpy as np

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 from __future__ import annotations
 
 import dataclasses
@@ -901,6 +904,19 @@ def _no_peak_result(
     )
 
 
+def _status_message(status, metrics, settings):
+    """Explain why a fitted peak is not valid (None for a valid one)."""
+    if status == "valid":
+        return None
+
+    if status == "low_r_squared":
+        minimum = float(settings.get("minimum_r_squared", 0.85))
+
+        return f"R squared {metrics['r_squared']:.3f} is below the minimum {minimum:g}."
+
+    return f"Fit classified as {status}"
+
+
 def fit_single_spectrum(
     x_values,
     y_values,
@@ -1418,11 +1434,7 @@ def fit_single_spectrum(
             fit_maximum=fit_maximum,
             fitted_curve=fitted_full,
             fit_status=status,
-            error_message=(
-                None
-                if status == "valid"
-                else f"Fit classified as {status}"
-            ),
+            error_message=_status_message(status, metrics, settings),
             fit_source="automatic",
             peak_position_error=parameter_errors["center"],
             peak_amplitude_error=parameter_errors["amplitude"],

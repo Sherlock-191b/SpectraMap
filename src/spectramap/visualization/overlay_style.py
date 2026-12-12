@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Display settings and drawing helpers for overlay plots (no Qt)."""
 
 from __future__ import annotations

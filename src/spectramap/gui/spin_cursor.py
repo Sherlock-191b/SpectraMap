@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """App-wide fix for spin boxes whose text area covers the up button.
 
 The text field is drawn over part of the up/down buttons in the dark theme.

@@ -1,0 +1,5 @@
+include AUTHORS.md CHANGELOG.md CITATION.cff CONTRIBUTING.md
+graft docs
+graft examples
+graft tests
+global-exclude *.py[cod]

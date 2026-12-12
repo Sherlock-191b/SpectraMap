@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Reviewing flagged pixels, batch refits, weak-peak rescue and undo."""
 
 from types import SimpleNamespace

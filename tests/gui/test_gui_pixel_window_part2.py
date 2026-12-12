@@ -1,4 +1,7 @@
-﻿"""The pixel window, second part: deconvolution trial fits, accept and cancel, copy, image export and plot helpers."""
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The pixel window, second part: deconvolution trial fits, accept and cancel, copy, image export and plot helpers."""
 
 from types import SimpleNamespace
 

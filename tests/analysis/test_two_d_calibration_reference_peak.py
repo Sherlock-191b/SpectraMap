@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Reference-peak search in a raw-axis interval: input checks, rejections and the final range check."""
 
 import numpy as np

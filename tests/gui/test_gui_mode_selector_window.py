@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The start window: workspace cards, lazy opening of the 1D and 2D windows, error handling."""
 
 import sys
@@ -8,6 +11,7 @@ from PySide6.QtWidgets import QLabel, QPushButton
 
 from spectramap.gui import mode_selector_window as module
 from spectramap.gui.mode_selector_window import ModeSelectorWindow
+from spectramap import __version__
 
 pytestmark = pytest.mark.gui
 
@@ -85,7 +89,7 @@ class TestLayout:
         texts = {label.text() for label in selector.findChildren(QLabel)}
         buttons = {b.text() for b in selector.findChildren(QPushButton)}
 
-        assert {"1D Plotter", "2D Spectral Map Plotter", "Version 2.2  \u2022  Developed by Sanju"} <= texts
+        assert {"1D Plotter", "2D Spectral Map Plotter", f"Version {__version__}  \u2022  Developed by Sanju S Pillai"} <= texts
         assert buttons == {"Open 1D Plotter", "Open 2D Plotter"}
 
 

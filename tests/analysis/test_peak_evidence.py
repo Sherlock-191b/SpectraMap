@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Statistical peak-evidence test: is there a real peak in this ROI?"""
 
 import numpy as np

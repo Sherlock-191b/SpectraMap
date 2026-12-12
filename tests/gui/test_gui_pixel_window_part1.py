@@ -1,4 +1,7 @@
-﻿"""The pixel window, first part: construction, seed fields, masking, trial fits and their helpers."""
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The pixel window, first part: construction, seed fields, masking, trial fits and their helpers."""
 
 from types import SimpleNamespace
 

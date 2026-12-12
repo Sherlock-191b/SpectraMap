@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The Data shown choice of the overlay window and the scaling window."""
 
 from types import SimpleNamespace

@@ -1,4 +1,7 @@
-﻿"""The heat-map window: wiring of controls, canvas and quality panel, masking, overlay, export and Window 3."""
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
+"""The heat-map window: wiring of controls, canvas and quality panel, masking, overlay, export and Window 3."""
 
 from types import SimpleNamespace
 

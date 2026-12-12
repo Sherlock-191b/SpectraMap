@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """Exceptions raised by SpectraMap.
 
 Every exception derives from SpectraMapError, so the GUI can catch one base

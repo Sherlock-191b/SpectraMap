@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 2D import panel, first half: construction, representative spectrum, ROI, peaks and target choice."""
 
 from types import SimpleNamespace

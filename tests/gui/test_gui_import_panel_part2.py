@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
+
 """The 2D import panel, second half: calibration, header text, file choosing, validation and button state."""
 
 from pathlib import Path

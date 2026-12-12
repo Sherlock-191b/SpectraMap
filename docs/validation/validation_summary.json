@@ -1,0 +1,161 @@
+{
+  "application": {
+    "name": "SpectraMap",
+    "version": "1.0.0"
+  },
+  "environment": {
+    "python": "3.14.7",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+  },
+  "quick": false,
+  "seed": 0,
+  "grid": {
+    "size": [
+      12,
+      10
+    ],
+    "noise_levels": [
+      1.0,
+      3.0,
+      10.0,
+      30.0,
+      100.0,
+      300.0
+    ],
+    "separations": [
+      15.0,
+      20.0,
+      25.0,
+      30.0,
+      40.0,
+      50.0,
+      75.0,
+      100.0
+    ],
+    "multipliers": [
+      1.5,
+      2.0,
+      3.0
+    ],
+    "drift_amplitudes": [
+      0.5,
+      1.0,
+      2.0,
+      4.0
+    ],
+    "silicon_heights": [
+      3000.0,
+      300.0,
+      100.0
+    ],
+    "detection_heights": [
+      0.0,
+      15.0,
+      20.0,
+      25.0,
+      30.0,
+      40.0,
+      60.0,
+      120.0,
+      600.0
+    ],
+    "detection_noise": 15.0,
+    "detection_size": [
+      14,
+      12
+    ],
+    "repeats": 8,
+    "r2_noise_levels": [
+      30.0,
+      100.0,
+      300.0
+    ],
+    "r2_limits": [
+      0.85,
+      0.6,
+      0.4,
+      0.2
+    ],
+    "scenarios": null,
+    "noise_factors": [
+      0.3,
+      1.0,
+      3.0,
+      10.0,
+      30.0
+    ],
+    "scenario_repeats": 5,
+    "pl_separations_mev": [
+      15.0,
+      20.0,
+      30.0,
+      40.0,
+      60.0
+    ],
+    "pl_widths_mev": [
+      30.0,
+      45.0,
+      60.0,
+      80.0
+    ],
+    "pl_repeats": 5,
+    "comparison_noise": [
+      3.0,
+      30.0
+    ],
+    "runtime_sizes": [
+      [
+        8,
+        6
+      ],
+      [
+        16,
+        12
+      ],
+      [
+        32,
+        24
+      ],
+      [
+        64,
+        48
+      ]
+    ],
+    "measured_snr": [
+      4.0,
+      6.0,
+      10.0,
+      15.0,
+      25.0,
+      40.0,
+      80.0
+    ],
+    "measured_repeats": 20
+  },
+  "files": {
+    "recovery_vs_noise": "recovery_vs_noise.csv",
+    "overlap_bias": "overlap_bias.csv",
+    "calibration_accuracy": "calibration_accuracy.csv",
+    "detection_performance": "detection_performance.csv",
+    "r_squared_limit": "r_squared_limit.csv",
+    "scenario_recovery": "scenario_recovery.csv",
+    "pl_resolution": "pl_resolution.csv",
+    "independent_comparison": "independent_comparison.csv",
+    "measured_recovery": "measured_recovery.csv",
+    "runtime_scaling": "runtime_scaling.csv"
+  },
+  "rows": {
+    "recovery_vs_noise": 6,
+    "overlap_bias": 24,
+    "calibration_accuracy": 12,
+    "detection_performance": 9,
+    "r_squared_limit": 12,
+    "scenario_recovery": 75,
+    "pl_resolution": 20,
+    "independent_comparison": 2,
+    "measured_recovery": 35,
+    "runtime_scaling": 4
+  }
+}
