@@ -1448,6 +1448,11 @@ class OneDFitWindow(QMainWindow):
             self.default_y_label,
         )
 
+        r_squared_text = self._format_fixed(
+            self.fit_result.r_squared,
+            4,
+        )
+
         lines = [
             divider,
             "FIT RESULTS",
@@ -1471,87 +1476,40 @@ class OneDFitWindow(QMainWindow):
             ),
             (
                 "Overall Fit R²: "
-                f"{self._format_fixed(
-                    self.fit_result.r_squared,
-                    4,
-                )}"
+                f"{r_squared_text}"
             ),
         ]
 
         if self.fit_result.rmse is not None:
-            lines.append(
-                (
-                    "RMSE: "
-                    f"{self._format_number(
-                        self.fit_result.rmse
-                    )}"
-                )
-            )
+            rmse_text = self._format_number(self.fit_result.rmse)
+            lines.append(f"RMSE: {rmse_text}")
 
         if self.fit_result.aic is not None:
-            lines.append(
-                (
-                    "AIC: "
-                    f"{self._format_number(
-                        self.fit_result.aic
-                    )}"
-                )
-            )
+            aic_text = self._format_number(self.fit_result.aic)
+            lines.append(f"AIC: {aic_text}")
 
         if self.fit_result.bic is not None:
-            lines.append(
-                (
-                    "BIC: "
-                    f"{self._format_number(
-                        self.fit_result.bic
-                    )}"
-                )
-            )
+            bic_text = self._format_number(self.fit_result.bic)
+            lines.append(f"BIC: {bic_text}")
 
         for peak in self.fit_result.peak_results:
+            position_text = self._format_number(peak.center)
+            height_text = self._format_number(peak.height)
+            fwhm_text = self._format_number(peak.fwhm)
+            area_text = self._format_number(peak.area)
+            area_unit = self._area_unit(x_unit, y_unit)
+            equation_text = self._peak_equation(peak)
             lines.extend(
                 [
                     "",
                     section_divider,
                     f"Peak {peak.peak_number}",
                     section_divider,
-                    (
-                        "Position:  "
-                        f"{self._format_number(
-                            peak.center
-                        )}"
-                        f"{self._with_unit(x_unit)}"
-                    ),
-                    (
-                        "Height:    "
-                        f"{self._format_number(
-                            peak.height
-                        )}"
-                        f"{self._with_unit(y_unit)}"
-                    ),
-                    (
-                        "FWHM:      "
-                        f"{self._format_number(
-                            peak.fwhm
-                        )}"
-                        f"{self._with_unit(x_unit)}"
-                    ),
-                    (
-                        "Area:      "
-                        f"{self._format_number(
-                            peak.area
-                        )}"
-                        f"{self._area_unit(
-                            x_unit,
-                            y_unit,
-                        )}"
-                    ),
-                    (
-                        "Equation:  "
-                        f"{self._peak_equation(
-                            peak
-                        )}"
-                    ),
+                    f"Position:  {position_text}{self._with_unit(x_unit)}",
+                    f"Height:    {height_text}{self._with_unit(y_unit)}",
+                    f"FWHM:      {fwhm_text}{self._with_unit(x_unit)}",
+                    f"Area:      {area_text}{area_unit}",
+                    f"Equation:  {equation_text}",
                 ]
             )
 
