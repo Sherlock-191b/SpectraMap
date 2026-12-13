@@ -87,16 +87,16 @@ class TestTicks:
 
     def test_ticks_and_labels_can_be_hidden_separately(self, axes):
         apply_tick_style(axes, settings(show_ticks=False))
-        assert axes.xaxis.get_tick_params()["bottom"] is False and axes.yaxis.get_tick_params()["left"] is False
-        assert axes.xaxis.get_tick_params()["labelbottom"] is True
+        assert not axes.xaxis.get_major_ticks()[0].tick1line.get_visible() and not axes.yaxis.get_major_ticks()[0].tick1line.get_visible()
+        assert axes.xaxis.get_major_ticks()[0].label1.get_visible()
 
         apply_tick_style(axes, settings(show_tick_labels=False))
-        assert axes.xaxis.get_tick_params()["labelbottom"] is False and axes.yaxis.get_tick_params()["labelleft"] is False
+        assert not axes.xaxis.get_major_ticks()[0].label1.get_visible() and not axes.yaxis.get_major_ticks()[0].label1.get_visible()
 
     def test_a_hidden_axis_hides_its_tick_labels(self, axes):
         apply_tick_style(axes, settings(show_x_axis=False))
 
-        assert axes.xaxis.get_tick_params()["labelbottom"] is False and axes.yaxis.get_tick_params()["labelleft"] is True
+        assert not axes.xaxis.get_major_ticks()[0].label1.get_visible() and axes.yaxis.get_major_ticks()[0].label1.get_visible()
 
     def test_the_axes_are_returned(self, axes):
         assert apply_tick_style(axes, settings()) is axes

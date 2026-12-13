@@ -333,7 +333,7 @@ pip install -e ".[test]"
 pytest --cov=spectramap --cov-report=term-missing
 ```
 
-The test suite has more than 5,000 tests and covers 100% of the statements of the package. The tests of the graphical interface run offscreen and need no display.
+The test suite has more than 5,000 tests and covers 100% of the statements of the package. The tests of the graphical interface run offscreen and need no display. How to reproduce the tests, the example results and the clean-wheel check is described in [docs/TEST_RUN.md](docs/TEST_RUN.md).
 
 ## Citing SpectraMap
 

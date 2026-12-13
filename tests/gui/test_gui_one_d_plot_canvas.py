@@ -495,7 +495,14 @@ class TestRoiBoundaries:
 
         span = with_roi._roi_span
 
-        assert span.get_x() == pytest.approx(3.0) and span.get_width() == pytest.approx(2.0)
+        # axvspan returns a Polygon before matplotlib 3.9 and a Rectangle from 3.9 on
+        if hasattr(span, "get_width"):
+            left, right = span.get_x(), span.get_x() + span.get_width()
+        else:
+            xs = [point[0] for point in span.get_xy()]
+            left, right = min(xs), max(xs)
+
+        assert left == pytest.approx(3.0) and right == pytest.approx(5.0)
 
 
 class TestRoiMouse:

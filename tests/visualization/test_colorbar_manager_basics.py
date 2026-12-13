@@ -109,8 +109,8 @@ class TestTickLabelSide:
 
         set_tick_label_side(colorbar, side)
 
-        params = colorbar.ax.xaxis.get_tick_params()
-        assert (params["labelbottom"], params["labeltop"]) == (bottom, top)
+        tick = colorbar.ax.xaxis.get_major_ticks()[0]
+        assert (tick.label1.get_visible(), tick.label2.get_visible()) == (bottom, top)
 
     def test_an_unknown_side_changes_nothing(self, figure_axes):
         colorbar = make_colorbar(figure_axes)
