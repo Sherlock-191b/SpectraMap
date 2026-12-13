@@ -196,7 +196,7 @@ class TestWriteSpectrumCsv:
 
         text = self.write(window, path)
 
-        assert path.read_bytes().startswith(b"\xef\xbb\xbf") and text.startswith("# 2D Spectral Map Plotter test export\n")
+        assert path.read_bytes().startswith(b"\xef\xbb\xbf") and text.startswith("# SpectraMap test export\n")
 
     def test_the_dataset_and_source_file_information_is_listed(self, build, tmp_path):
         text = self.write(build(csv_selection(), dataset=make_dataset()), tmp_path / "out.csv")
@@ -358,7 +358,7 @@ class TestFullExport:
 
         text = csv_text(tmp_path / "roi.csv")
         assert abs(len(text.split("spectral_x,raw_data,fitted_curve,residual\n")[1].splitlines()) - 61) <= 1
-        assert csv_line(text, "# 2D Spectral Map Plotter") == "# 2D Spectral Map Plotter ROI fitted spectrum export"
+        assert csv_line(text, "# SpectraMap ROI") == "# SpectraMap ROI fitted spectrum export"
         assert csv_line(text, "# Export range") == "# Export range: Window 1 ROI: 2 to 8"
 
 

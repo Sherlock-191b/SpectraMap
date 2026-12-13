@@ -64,7 +64,7 @@ class MainWindow(QMainWindow):
         super().__init__(parent)
 
         self.setWindowTitle(
-            "2D Spectral Map Plotter"
+            "SpectraMap: 2D Map Plotter"
         )
         self.resize(1200, 750)
 

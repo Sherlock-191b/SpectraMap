@@ -16,7 +16,7 @@ def build_dataset_metadata(
     metadata = dataset.metadata
 
     return [
-        "# 2D Spectral Map Plotter complete fitted-data export",
+        "# SpectraMap complete fitted-data export",
         "#",
         "# Acquisition metadata:",
         f"# Scan size X: {metadata.size_x}",

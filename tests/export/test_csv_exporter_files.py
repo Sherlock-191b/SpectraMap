@@ -69,7 +69,7 @@ class TestCompleteExport:
         text, comments, _ = read(path)
 
         assert raw.startswith(b"\xef\xbb\xbf")
-        assert comments[0] == "# 2D Spectral Map Plotter complete fitted-data export"
+        assert comments[0] == "# SpectraMap complete fitted-data export"
         assert "# Scan size X: 3" in comments and "# Peak model: Gaussian" in comments
         assert "# peak_polarity: 1 for a peak, -1 for a dip" in comments
         assert "# detection_q_value: false-discovery-rate adjusted p-value over the whole map" in comments

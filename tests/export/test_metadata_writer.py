@@ -21,7 +21,7 @@ def application_dataset():
 class TestDatasetMetadata:
     def test_acquisition_lines(self):
         assert build_dataset_metadata(application_dataset()) == [
-            "# 2D Spectral Map Plotter complete fitted-data export",
+            "# SpectraMap complete fitted-data export",
             "#",
             "# Acquisition metadata:",
             "# Scan size X: 20",

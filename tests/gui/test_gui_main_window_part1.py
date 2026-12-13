@@ -207,7 +207,7 @@ def status(window):
 
 class TestConstruction:
     def test_the_initial_state(self, window):
-        assert window.windowTitle() == "2D Spectral Map Plotter"
+        assert window.windowTitle() == "SpectraMap: 2D Map Plotter"
         assert window.current_dataset is None and window.calibrated_dataset is None and window.current_validation_report is None
         assert window.heatmap_window is None and window.deconvolution_window is None and window.calibration_result is None
         assert isinstance(window.spectral_roi, SpectralROI) and window.spectral_roi.active is False

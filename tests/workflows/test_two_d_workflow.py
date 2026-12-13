@@ -224,7 +224,7 @@ class TestExport:
         summary = json.loads(paths["summary"].read_text(encoding="utf-8"))
 
         assert set(paths) == {"fit_map", "summary"} and paths["fit_map"].name == "map_fit_map.csv"
-        assert "# 2D Spectral Map Plotter complete fitted-data export" in paths["fit_map"].read_text(encoding="utf-8-sig")
+        assert "# SpectraMap complete fitted-data export" in paths["fit_map"].read_text(encoding="utf-8-sig")
         assert summary["dataset"]["size_x"] == 10 and summary["dataset"]["points"] == 521
         assert summary["calibration"]["valid"] == 80 and summary["calibration"]["offset"]["count"] == 80
         peak = summary["fit"]["peaks"][0]

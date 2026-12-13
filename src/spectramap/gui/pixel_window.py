@@ -1979,7 +1979,7 @@ class PixelWindow(QMainWindow):
         )
 
         metadata_lines = [
-            f"# 2D Spectral Map Plotter {export_title}",
+            f"# SpectraMap {export_title}",
             "#",
             "# Input dataset metadata:",
             f"# Scan size X: {metadata.size_x}",

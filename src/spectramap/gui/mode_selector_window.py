@@ -108,7 +108,7 @@ class ModeSelectorWindow(QMainWindow):
         )
 
         two_d_card = self._create_mode_card(
-            title="2D Spectral Map Plotter",
+            title="2D Map Plotter",
             description=(
                 "Import Header/X/Y spectral-map data, "
                 "fit each pixel, and generate heat maps."
@@ -328,7 +328,7 @@ class ModeSelectorWindow(QMainWindow):
                 button.setEnabled(True)
 
     def open_two_d_plotter(self):
-        """Open the existing 2D Spectral Map Plotter."""
+        """Open the 2D map plotter."""
         from .main_window import MainWindow
 
         if self.two_d_window is not None:

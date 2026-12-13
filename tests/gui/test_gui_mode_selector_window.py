@@ -89,7 +89,7 @@ class TestLayout:
         texts = {label.text() for label in selector.findChildren(QLabel)}
         buttons = {b.text() for b in selector.findChildren(QPushButton)}
 
-        assert {"1D Plotter", "2D Spectral Map Plotter", f"Version {__version__}  \u2022  Developed by Sanju S Pillai"} <= texts
+        assert {"1D Plotter", "2D Map Plotter", f"Version {__version__}  \u2022  Developed by Sanju S Pillai"} <= texts
         assert buttons == {"Open 1D Plotter", "Open 2D Plotter"}
 
 
