@@ -27,3 +27,7 @@ real_results/
 
 # Output of local validation runs
 validation_results/
+
+# Output of the example commands in the README
+/results/
+/quick_check/
