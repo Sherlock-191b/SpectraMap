@@ -16,11 +16,9 @@ authors:
   - given-names: "Sanju"
     family-names: "S Pillai"
     affiliation: "Quantum Materials and Devices Lab, Department of Physics, IIT Kanpur"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"  (placeholder: to be added)
   - given-names: "Sudipta"
     family-names: "Dubey"
     affiliation: "Quantum Materials and Devices Lab, Department of Physics, IIT Kanpur"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"  (placeholder: to be added)
 # date-released: to be set when the version is tagged.
 # doi: to be added when the Zenodo archive exists.
 # preferred-citation: to be added when the paper in Computer Physics Communications is published.

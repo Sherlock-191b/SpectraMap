@@ -351,8 +351,6 @@ A `CITATION.cff` file with the same information is part of the repository.
 | Sanju S Pillai | Software design and implementation; experimental data acquisition | [ORCID: to be added] |
 | Sudipta Dubey | Original idea | [ORCID: to be added] |
 
-*The corresponding author is to be confirmed.*
-
 **Acknowledgements.** Renaissance Hansda acquired part of the experimental data and tested the graphical interface.
 
 **Measured data.** [Instrument specification: spectrometer, laser wavelength, grating, objective and acquisition settings: to be added]
