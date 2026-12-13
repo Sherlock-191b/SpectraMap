@@ -81,3 +81,48 @@ jobs:
         run: python -m build
       - name: Check the package metadata
         run: python -m twine check dist/*
+
+  installed:
+    name: Installed wheel (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.14"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0 fonts-dejavu-core
+      - name: Build the wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir "$RUNNER_TEMP/dist"
+      - name: Install the wheel in a clean environment and run the examples
+        working-directory: ${{ runner.temp }}
+        env:
+          MPLBACKEND: Agg
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m venv venv
+          if [ "$RUNNER_OS" = "Windows" ]; then BIN=venv/Scripts; else BIN=venv/bin; fi
+          "$BIN/python" -m pip install --upgrade pip
+          "$BIN/python" -m pip install dist/*.whl
+          "$BIN/python" -c "import spectramap; print(spectramap.__version__, spectramap.__file__)"
+          "$BIN/spectramap-cli" synth examples
+          "$BIN/spectramap-cli" fit1d examples/synthetic/raman_1d/mos2_on_sio2.csv --roi 365 425 --peaks 2 --output-dir results/raman
+          "$BIN/spectramap-cli" map2d examples/synthetic/raman_map_2d/mos2_on_sio2 --roi 390 420 --reference-position 520.7 --reference-range 505 535 --fit-setting local_window_multiplier=1.5 --output-dir results/map
+          test -s results/raman/mos2_on_sio2_peaks.csv
+          test -s results/map/mos2_on_sio2_header_fit_map.csv
