@@ -1,0 +1,14 @@
+//Exported ASCII-File
+[Header]
+
+SizeX = 30
+SizeY = 30
+SizeGraph = 1024
+ScanUnit = µm
+ScanWidth = 15.0000000000003
+ScanHeight = 14.999999999998
+ScanOriginX = 3533.34099979401
+ScanOriginY = -17675.8240005493
+ScanOriginZ = 0
+XAxisUnit = rel. 1/cm
+DataUnit = CCD cts

@@ -245,7 +245,7 @@ spectramap-cli validate --output-dir validation_run --quick
 
 **2D maps.** Three files in one folder: a header file that describes the map, a file with the spectral axis, and a file with the intensities. The files are recognised by their content. Two storage orders of the intensity file are supported, one spectrum per pixel or one spectral point per scan position.
 
-**Examples.** `examples/synthetic/` holds synthetic spectra and maps together with a JSON file that states the true parameters of each. `examples/experimental/` is reserved for measured data; see its README for what is included.
+**Examples.** `examples/synthetic/` holds synthetic spectra and maps together with a JSON file that states the true parameters of each. `examples/experimental/` holds measured Raman and PL spectra and maps; its README lists every file.
 
 ## How the analysis works
 
@@ -320,7 +320,7 @@ src/spectramap/
     cli.py                            the command-line tool
     validation*.py, synthetic_*.py    synthetic data and the validation
 tests/                                the test suite
-examples/                             synthetic example data, folders for measured data, and the line-shape check
+examples/                             synthetic example data, measured data, and the line-shape check
 docs/                                 images and validation results
 tools/                                the script that generates the application icon
 main.py                               starts the application from a source checkout

@@ -1,0 +1,3 @@
+# Measured data is stored exactly as the instruments wrote it: no line-ending conversion.
+examples/experimental/** -text -diff
+examples/experimental/README.md text diff

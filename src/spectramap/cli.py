@@ -330,10 +330,7 @@ def run_synth(args) -> int:
     """Write the example data set described by the parsed arguments."""
     result = build_examples(args.output_dir, args.seed)
 
-    print(
-        f"Wrote {len(result['synthetic'])} synthetic files and "
-        f"{len(result['placeholders'])} placeholder files under {args.output_dir}"
-    )
+    print(f"Wrote {len(result['synthetic'])} synthetic files under {args.output_dir}")
 
     return 0
 
@@ -465,11 +462,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     synth = commands.add_parser(
         "synth",
-        help="Write synthetic example data and empty folders for measured data.",
+        help="Write the synthetic example data.",
         description=(
             "Write synthetic Raman and PL spectra and a synthetic Raman map, each with its "
-            "true parameters, plus empty folders (with READMEs to fill in) for measured data. "
-            "Measured-data folders are never overwritten."
+            "true parameters. The measured data under experimental/ is never touched."
         ),
     )
     synth.add_argument("output_dir", help="folder to create or update, for example examples")

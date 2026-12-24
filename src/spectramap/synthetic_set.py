@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
 
-"""The example data set: synthetic spectra and maps, and folders for measured data."""
+"""The synthetic example data set: spectra and a map with known truth."""
 
 from __future__ import annotations
 
@@ -13,64 +13,12 @@ from .synthetic_1d import (
     NOTE,
     PL_SAMPLES,
     RAMAN_SAMPLES,
-    SAMPLE_TITLES,
     make_pl_spectrum,
     make_raman_spectrum,
     write_spectrum_files,
 )
 
 DEFAULT_SEED = 2026
-
-RAMAN_FOLDERS = (
-    "hbn_on_sio2",
-    "hbn_hbn_on_sio2",
-    "mos2_on_pdms",
-    "mos2_on_sio2",
-    "hbn_on_mos2_on_sio2",
-    "hbn_mos2_hbn_on_sio2",
-)
-PL_FOLDERS = ("mos2", "wse2", "hbn")
-PL_FOLDER_TITLES = {"mos2": "MoS2", "wse2": "WSe2", "hbn": "hBN"}
-MAP_FOLDERS = (
-    ("raman_map_2d", "Measured Raman maps", "mos2_on_sio2"),
-    ("pl_map_2d", "Measured PL maps", "mos2_on_sio2"),
-)
-
-ONE_D_FORMAT = (
-    "A two-column text file (CSV, TXT, DAT or TSV) with a header row that names the "
-    "spectral axis and the intensity, one spectrum per file."
-)
-MAP_FORMAT = (
-    "Three text files per map: the header file (SizeX, SizeY, SizeGraph, ScanWidth, "
-    "ScanHeight, ...), the spectral axis file and the intensity file. Keep the three "
-    "files of one map in one folder; the application finds them by content."
-)
-
-PLACEHOLDER_README = """# {title}
-
-Put your measured files here. Nothing in this folder is generated.
-
-Expected format: {file_format}
-
-Publish only data you are allowed to share. Keep the complete archive in the
-git-ignored `local_data/` folder, laid out the same way.
-
-## Measurement details (fill in)
-
-| Item | Value |
-|---|---|
-| Sample and layer stack (top to bottom) | [to be filled] |
-| Substrate | [to be filled] |
-| Instrument and model | [to be filled] |
-| Laser wavelength (nm) | [to be filled] |
-| Grating (lines/mm) | [to be filled] |
-| Objective and numerical aperture | [to be filled] |
-| Laser power at the sample | [to be filled] |
-| Integration time and accumulations | [to be filled] |
-| Spectral resolution | [to be filled] |
-| Date of measurement | [to be filled] |
-| Measured by | [to be filled] |
-"""
 
 SYNTHETIC_README = """# Synthetic data
 
@@ -100,25 +48,9 @@ ROOT_README = """# Examples
 | Folder | Content |
 |---|---|
 | `synthetic/` | Generated spectra and maps with known truth (see `synthetic/README.md`) |
-| `experimental/` | Folders for measured data, one per sample and technique, each with a README to fill in |
+| `experimental/` | Measured Raman and PL spectra and maps (see `experimental/README.md`) |
 
-## Where measured data goes
-
-| Data | Folder |
-|---|---|
-| Raman, hBN on SiO2 | `experimental/raman_1d/hbn_on_sio2/` |
-| Raman, hBN/hBN on SiO2 | `experimental/raman_1d/hbn_hbn_on_sio2/` |
-| Raman, MoS2 on PDMS | `experimental/raman_1d/mos2_on_pdms/` |
-| Raman, MoS2 on SiO2 | `experimental/raman_1d/mos2_on_sio2/` |
-| Raman, hBN on MoS2 on SiO2 | `experimental/raman_1d/hbn_on_mos2_on_sio2/` |
-| Raman, hBN/MoS2/hBN on SiO2 | `experimental/raman_1d/hbn_mos2_hbn_on_sio2/` |
-| PL, MoS2 | `experimental/pl_1d/mos2/` |
-| PL, WSe2 | `experimental/pl_1d/wse2/` |
-| PL, hBN | `experimental/pl_1d/hbn/` |
-| 2D Raman map | `experimental/raman_map_2d/mos2_on_sio2/` |
-| 2D PL map | `experimental/pl_map_2d/mos2_on_sio2/` |
-
-Regenerate the synthetic data (the measured-data folders are never overwritten):
+Regenerate the synthetic data (the measured data is never touched):
 
     spectramap-cli synth examples
 
@@ -128,10 +60,6 @@ Regenerate the synthetic data (the measured-data folders are never overwritten):
     spectramap-cli fit1d examples/synthetic/pl_1d/hbn_mos2_hbn_on_sio2.csv --roi 1.74 1.96 --peaks 1 --output-dir results/pl_stack
     spectramap-cli map2d examples/synthetic/raman_map_2d/mos2_on_sio2 --roi 390 420 --reference-position 520.7 --reference-range 505 535 --output-dir results/map --figure-format png
 """
-
-
-def _placeholder_readme(title: str, file_format: str) -> str:
-    return PLACEHOLDER_README.format(title=title, file_format=file_format)
 
 
 def write_synthetic_set(root, seed: int = DEFAULT_SEED) -> list[Path]:
@@ -168,53 +96,21 @@ def write_synthetic_set(root, seed: int = DEFAULT_SEED) -> list[Path]:
     return written
 
 
-def _placeholder(folder: Path, title: str, file_format: str) -> list[Path]:
-    folder.mkdir(parents=True, exist_ok=True)
-    created = []
-
-    for name, content in ((".gitkeep", ""), ("README.md", _placeholder_readme(title, file_format))):
-        path = folder / name
-
-        if not path.exists():
-            path.write_text(content, encoding="utf-8")
-            created.append(path)
-
-    return created
-
-
-def write_experimental_placeholders(root) -> list[Path]:
-    """Create the folders for measured data; existing files are never touched."""
-    base = Path(root) / "experimental"
-    created: list[Path] = []
-
-    for sample in RAMAN_FOLDERS:
-        created += _placeholder(
-            base / "raman_1d" / sample, f"Measured Raman spectra: {SAMPLE_TITLES[sample]}", ONE_D_FORMAT
-        )
-
-    for sample in PL_FOLDERS:
-        created += _placeholder(
-            base / "pl_1d" / sample, f"Measured PL spectra: {PL_FOLDER_TITLES[sample]}", ONE_D_FORMAT
-        )
-
-    for kind, label, sample in MAP_FOLDERS:
-        created += _placeholder(base / kind / sample, f"{label}: {SAMPLE_TITLES[sample]}", MAP_FORMAT)
-
-    return created
-
-
 def build_examples(root, seed: int = DEFAULT_SEED) -> dict[str, list[Path]]:
-    """Write the synthetic data and the folders for measured data."""
+    """Write the synthetic data and, if it is missing, the README of the examples folder.
+
+    The measured data under experimental/ is never touched.
+    """
     folder = Path(root)
     folder.mkdir(parents=True, exist_ok=True)
 
     synthetic = write_synthetic_set(folder, seed)
-    placeholders = write_experimental_placeholders(folder)
+    readmes: list[Path] = []
 
     readme = folder / "README.md"
 
     if not readme.exists():
         readme.write_text(ROOT_README, encoding="utf-8")
-        placeholders.append(readme)
+        readmes.append(readme)
 
-    return {"synthetic": synthetic, "placeholders": placeholders}
+    return {"synthetic": synthetic, "readme": readmes}

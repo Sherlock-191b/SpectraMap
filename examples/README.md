@@ -5,25 +5,9 @@
 | Folder | Content |
 |---|---|
 | `synthetic/` | Generated spectra and maps with known truth (see `synthetic/README.md`) |
-| `experimental/` | Folders for measured data, one per sample and technique, each with a README to fill in |
+| `experimental/` | Measured Raman and PL spectra and maps (see `experimental/README.md`) |
 
-## Where measured data goes
-
-| Data | Folder |
-|---|---|
-| Raman, hBN on SiO2 | `experimental/raman_1d/hbn_on_sio2/` |
-| Raman, hBN/hBN on SiO2 | `experimental/raman_1d/hbn_hbn_on_sio2/` |
-| Raman, MoS2 on PDMS | `experimental/raman_1d/mos2_on_pdms/` |
-| Raman, MoS2 on SiO2 | `experimental/raman_1d/mos2_on_sio2/` |
-| Raman, hBN on MoS2 on SiO2 | `experimental/raman_1d/hbn_on_mos2_on_sio2/` |
-| Raman, hBN/MoS2/hBN on SiO2 | `experimental/raman_1d/hbn_mos2_hbn_on_sio2/` |
-| PL, MoS2 | `experimental/pl_1d/mos2/` |
-| PL, WSe2 | `experimental/pl_1d/wse2/` |
-| PL, hBN | `experimental/pl_1d/hbn/` |
-| 2D Raman map | `experimental/raman_map_2d/mos2_on_sio2/` |
-| 2D PL map | `experimental/pl_map_2d/mos2_on_sio2/` |
-
-Regenerate the synthetic data (the measured-data folders are never overwritten):
+Regenerate the synthetic data (the measured data is never touched):
 
     spectramap-cli synth examples
 

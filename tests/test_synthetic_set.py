@@ -11,13 +11,7 @@ import pytest
 
 from spectramap import synthetic_set
 from spectramap.synthetic import make_tmd_map
-from spectramap.synthetic_set import (
-    PL_FOLDERS,
-    RAMAN_FOLDERS,
-    build_examples,
-    write_experimental_placeholders,
-    write_synthetic_set,
-)
+from spectramap.synthetic_set import build_examples, write_synthetic_set
 from spectramap.workflows import two_d
 
 
@@ -26,13 +20,6 @@ def built(tmp_path_factory):
     root = tmp_path_factory.mktemp("examples")
 
     return root, build_examples(root)
-
-
-def test_the_folders_follow_the_measured_archive():
-    assert RAMAN_FOLDERS == (
-        "hbn_on_sio2", "hbn_hbn_on_sio2", "mos2_on_pdms", "mos2_on_sio2", "hbn_on_mos2_on_sio2", "hbn_mos2_hbn_on_sio2",
-    )
-    assert PL_FOLDERS == ("mos2", "wse2", "hbn")
 
 
 def test_the_synthetic_files_are_written(built):
@@ -54,22 +41,11 @@ def test_the_synthetic_files_are_written(built):
     assert all(path.exists() for path in result["synthetic"])
 
 
-def test_the_folders_for_measured_data_are_prepared(built):
+def test_the_examples_readme_is_written(built):
     root, result = built
 
-    for sample in RAMAN_FOLDERS:
-        folder = root / "experimental" / "raman_1d" / sample
-        assert (folder / ".gitkeep").exists() and "[to be filled]" in (folder / "README.md").read_text(encoding="utf-8")
-
-    for sample in PL_FOLDERS:
-        folder = root / "experimental" / "pl_1d" / sample
-        assert (folder / ".gitkeep").exists() and "[to be filled]" in (folder / "README.md").read_text(encoding="utf-8")
-
-    for kind in ("raman_map_2d", "pl_map_2d"):
-        assert (root / "experimental" / kind / "mos2_on_sio2" / "README.md").exists()
-
-    assert (root / "README.md").exists() and root / "README.md" in result["placeholders"]
-    assert "experimental/pl_1d/wse2/" in (root / "README.md").read_text(encoding="utf-8")
+    assert root / "README.md" in result["readme"]
+    assert "experimental/README.md" in (root / "README.md").read_text(encoding="utf-8")
 
 
 def test_the_synthetic_map_loads_and_matches_its_truth(built):
@@ -84,20 +60,17 @@ def test_the_synthetic_map_loads_and_matches_its_truth(built):
     assert np.allclose(loaded.spectra, regenerated.dataset.spectra, rtol=1e-6, atol=1e-6)
 
 
-def test_measured_data_and_edited_readmes_are_never_overwritten(tmp_path):
+def test_measured_data_and_an_edited_readme_are_never_overwritten(tmp_path):
     folder = tmp_path / "experimental" / "raman_1d" / "mos2_on_sio2"
     folder.mkdir(parents=True)
-    (folder / "README.md").write_text("my notes", encoding="utf-8")
     (folder / "measurement.csv").write_text("1,2\n", encoding="utf-8")
     (tmp_path / "README.md").write_text("my overview", encoding="utf-8")
 
     result = build_examples(tmp_path)
 
-    assert (folder / "README.md").read_text(encoding="utf-8") == "my notes"
     assert (folder / "measurement.csv").read_text(encoding="utf-8") == "1,2\n"
     assert (tmp_path / "README.md").read_text(encoding="utf-8") == "my overview"
-    assert folder / "README.md" not in result["placeholders"] and tmp_path / "README.md" not in result["placeholders"]
-    assert write_experimental_placeholders(tmp_path) == []
+    assert result["readme"] == []
 
 
 def test_the_seed_changes_the_noise_and_the_same_seed_reproduces_it(tmp_path):

@@ -1,0 +1,15 @@
+//Exported ASCII-File
+[Header]
+
+GraphName = MoS2_Irregular_Flake_PL_30x30
+SizeX = 30
+SizeY = 30
+SizeGraph = 1024
+ScanUnit = µm
+ScanWidth = 30
+ScanHeight = 30
+ScanOriginX = -15.0000000000000
+ScanOriginY = 15.0000000000000
+ScanOriginZ = 0
+XAxisUnit = nm
+DataUnit = CCD cts

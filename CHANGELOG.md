@@ -12,5 +12,6 @@ numbers follow [Semantic Versioning](https://semver.org/).
 - Graphical application for 2D maps: import, calibration of the axis of every pixel, pixel-by-pixel fits, heat maps of position, FWHM, R-squared and fit status, and export.
 - Command-line tool `spectramap-cli` for 1D fits, 2D map fits, synthetic data and the validation.
 - Synthetic data generators and a validation that writes a report, figures and tables (see `docs/validation`).
+- Measured example data: Raman and PL spectra and maps of hBN, MoS2, WSe2 and their stacks in `examples/experimental`, stored byte for byte as exported, with the original file names listed in its README.
 - Quality control of the fits, including an R-squared limit and warnings when the residuals still show structure.
 - Test suite with 100% statement coverage of the package.

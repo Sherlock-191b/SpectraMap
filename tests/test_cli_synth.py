@@ -12,9 +12,9 @@ def test_the_command_writes_the_example_tree(tmp_path, capsys):
     code = cli.main(["synth", str(tmp_path / "examples")])
     out = capsys.readouterr().out
 
-    assert code == 0 and "synthetic files" in out and "placeholder files" in out
+    assert code == 0 and "synthetic files" in out
     assert (tmp_path / "examples" / "synthetic" / "raman_1d" / "mos2_on_sio2.csv").exists()
-    assert (tmp_path / "examples" / "experimental" / "pl_1d" / "hbn" / "README.md").exists()
+    assert (tmp_path / "examples" / "README.md").exists()
 
 
 def test_the_seed_option_changes_the_data(tmp_path):
