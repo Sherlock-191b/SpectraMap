@@ -3,11 +3,13 @@
 
 """The measured example data in examples/experimental loads as documented."""
 
+import re
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from spectramap import cli
 from spectramap.data.data_loader import load_x_axis, load_y_data
 from spectramap.data.one_d_loader import create_one_d_dataset_from_arrays
 from spectramap.workflows import one_d, two_d
@@ -50,3 +52,28 @@ def test_a_measured_map_loads(folder):
 
     assert loaded.spectra.shape == (30, 30, 1024)
     assert np.all(np.isfinite(loaded.spectra))
+
+
+FITS = (
+    ("hbn_on_sio2/hbn_on_sio2_04_532nm_50x_2s_acc20_nd100.txt", ("1330", "1400"), "1", (1365.7,)),
+    (
+        "mos2_on_sio2/mos2_on_sio2_01_sample2_bulk_532nm_40mw_nd100_50x_na0p75_2s_acc20.txt",
+        ("365", "430"),
+        "2",
+        (378.4, 403.8),
+    ),
+)
+
+
+@pytest.mark.parametrize("name, roi, peaks, centres", FITS, ids=["hbn", "mos2_bulk"])
+def test_the_documented_fits_find_the_known_lines(name, roi, peaks, centres, tmp_path, capsys):
+    code = cli.main(
+        ["fit1d", str(BASE / "raman_1d" / name), "--roi", *roi, "--peaks", peaks, "--output-dir", str(tmp_path)]
+    )
+    out = capsys.readouterr().out
+
+    found = [float(value) for value in re.findall(r"Peak \d+: center ([-\d.]+)", out)]
+
+    assert code == 0 and len(found) == len(centres)
+    assert found == pytest.approx(centres, abs=0.5)
+    assert float(re.search(r"R squared ([\d.]+)", out).group(1)) > 0.97
