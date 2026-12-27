@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpectraMap: fit Raman and photoluminescence spectra and map the results</title>
+<meta name="description" content="SpectraMap is a free desktop application and command-line tool for fitting Raman and photoluminescence spectra and mapping the results over 2D scans, with uncertainties and quality flags.">
+<link rel="icon" type="image/png" href="assets/app_icon.png">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f27;--muted:#5a6372;--line:#dde1e8;--accent:#2563c9;--dark:#181b20;--code:#12151a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.top{background:var(--dark);position:sticky;top:0;z-index:10}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:56px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#fff;text-decoration:none;font-size:1.1rem}
+.brand img{width:28px;height:28px}
+.top nav{display:flex;gap:16px;flex-wrap:wrap;margin-left:auto}
+.top nav a{color:#c9d1dd;text-decoration:none;font-size:.95rem}
+.top nav a:hover{color:#fff}
+.hero{background:var(--dark);color:#fff;padding:56px 0 64px}
+.hero h1{font-size:2.5rem;margin:0 0 8px}
+.hero p.lead{font-size:1.2rem;color:#d5dbe5;max-width:46rem;margin:0 0 24px}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:11px 20px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;border:1px solid transparent}
+.btn.secondary{background:transparent;border-color:#5b6475;color:#fff}
+.hero .shot{margin-top:36px}
+.hero .shot img{width:100%;max-width:760px;border-radius:10px;border:1px solid #343b48;display:block}
+section{padding:48px 0}
+section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+section h2{font-size:1.7rem;margin:0 0 8px}
+section p.sub{color:var(--muted);margin:0 0 24px;max-width:46rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card.suggested{border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,201,.18)}
+.card h3{margin:0 0 4px}
+.card .meta{color:var(--muted);font-size:.92rem;margin:0 0 14px}
+.card ol,.card ul{padding-left:20px;margin:12px 0}
+.badge{display:none;font-size:.75rem;background:var(--accent);color:#fff;border-radius:99px;padding:2px 9px;margin-left:8px;vertical-align:middle}
+.card.suggested .badge{display:inline-block}
+.note{font-size:.9rem;color:var(--muted)}
+.more{margin-top:24px;display:flex;gap:18px;flex-wrap:wrap}
+pre{background:var(--code);color:#e4e8ee;padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:.88rem;line-height:1.5}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace}
+p code,li code{background:#e9ecf1;padding:1px 5px;border-radius:4px;font-size:.9em}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.cols ul{padding-left:20px;margin:8px 0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px;margin-bottom:32px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:10px 14px;font-size:.9rem;color:var(--muted)}
+h3.group{margin:28px 0 12px;font-size:1.2rem}
+footer{background:var(--dark);color:#aeb7c5;padding:28px 0;font-size:.92rem}
+footer a{color:#d5dbe5}
+.titlerow{display:flex;align-items:center;gap:18px;margin-bottom:10px}
+.titlerow h1{margin:0}
+.logo{border-radius:20px;flex:none}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/app_icon.png" alt="">SpectraMap</a>
+    <nav aria-label="Sections">
+      <a href="#download">Download</a>
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#cli">Command line</a>
+      <a href="#validation">Validation</a>
+      <a href="#cite">Cite</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <div class="wrap">
+    <div class="titlerow">
+      <img class="logo" src="assets/app_icon.png" alt="SpectraMap icon" width="88" height="88">
+      <h1>SpectraMap</h1>
+    </div>
+    <p class="lead">Fit Raman and photoluminescence spectra, map the results over 2D scans, and see how far every number can be trusted.</p>
+    <div class="actions">
+      <a class="btn" href="#download">Download SpectraMap 1.0.0</a>
+      <a class="btn secondary" href="https://github.com/Sherlock-191b/SpectraMap">Source code</a>
+    </div>
+    <div class="shot">
+      <img src="images/01_start_window.png" alt="The SpectraMap start window, with a choice between the 1D and the 2D workflow">
+    </div>
+  </div>
+</div>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download</h2>
+    <p class="sub">Version 1.0.0. SpectraMap is free software under the GNU General Public License, version 3 or later. On Windows and Linux you can download a ready-to-run folder; there is nothing to install.</p>
+    <div class="cards">
+
+      <div class="card" id="dl-windows">
+        <h3>Windows<span class="badge">Your system</span></h3>
+        <p class="meta">64-bit, zip archive, about 140 MB</p>
+        <a class="btn" href="https://github.com/Sherlock-191b/SpectraMap/releases/latest/download/SpectraMap-windows-x64.zip">Download for Windows</a>
+        <ol>
+          <li>Unzip the archive.</li>
+          <li>Open the <code>SpectraMap</code> folder and double-click <code>SpectraMap.exe</code>.</li>
+        </ol>
+        <p class="note">Windows may show a SmartScreen warning the first time, because the program is not code-signed. Choose <em>More info</em>, then <em>Run anyway</em>.</p>
+        <p class="note">To check the download, run <code>certutil -hashfile SpectraMap-windows-x64.zip SHA256</code> and compare it with the <a href="https://github.com/Sherlock-191b/SpectraMap/releases/latest/download/SpectraMap-windows-x64.zip.sha256">published checksum</a>.</p>
+      </div>
+
+      <div class="card" id="dl-linux">
+        <h3>Linux<span class="badge">Your system</span></h3>
+        <p class="meta">64-bit, tar.gz archive. Built on Ubuntu 24.04; use that release or a newer distribution.</p>
+        <a class="btn" href="https://github.com/Sherlock-191b/SpectraMap/releases/latest/download/SpectraMap-linux-x64.tar.gz">Download for Linux</a>
+<pre><code>sudo apt install libxcb-cursor0
+tar xzf SpectraMap-linux-x64.tar.gz
+./SpectraMap/SpectraMap</code></pre>
+        <p class="note">The first line installs the one system library Qt needs on Debian and Ubuntu.</p>
+        <p class="note">To check the download, run <code>sha256sum -c SpectraMap-linux-x64.tar.gz.sha256</code> with the <a href="https://github.com/Sherlock-191b/SpectraMap/releases/latest/download/SpectraMap-linux-x64.tar.gz.sha256">checksum file</a> in the same folder.</p>
+      </div>
+
+      <div class="card" id="dl-macos">
+        <h3>macOS<span class="badge">Your system</span></h3>
+        <p class="meta">No ready-to-run download. Run SpectraMap from the source code (Python 3.11 or later).</p>
+<pre><code>git clone https://github.com/Sherlock-191b/SpectraMap.git
+cd SpectraMap
+python3 -m venv .venv
+source .venv/bin/activate
+pip install .
+spectramap</code></pre>
+        <p class="note">You can also download the repository as a zip file from GitHub instead of using <code>git clone</code>. The same steps work on Windows and Linux. macOS is not covered by SpectraMap's automated tests.</p>
+        <a class="btn secondary" style="color:var(--accent);border-color:var(--accent)" href="https://github.com/Sherlock-191b/SpectraMap">Open the repository</a>
+      </div>
+
+    </div>
+    <div class="more">
+      <a href="https://github.com/Sherlock-191b/SpectraMap/releases/latest/download/SpectraMap-examples.zip">Example data (zip)</a>
+      <a href="https://github.com/Sherlock-191b/SpectraMap/releases/latest/download/SpectraMap-manual.pdf">User manual (PDF)</a>
+      <a href="https://github.com/Sherlock-191b/SpectraMap/releases">All releases</a>
+      <a href="https://github.com/Sherlock-191b/SpectraMap/issues">Report a problem</a>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="alt">
+  <div class="wrap">
+    <h2>What SpectraMap does</h2>
+    <p class="sub">SpectraMap analyses 1D spectra and 2D spectral maps. It was developed for Raman and photoluminescence measurements of two-dimensional materials such as MoS2 and WSe2 on SiO2/Si or PDMS, with or without hBN, and it works on any X-Y spectrum that contains peaks. A graphical application and a command-line tool share one analysis code base.</p>
+    <div class="cols">
+      <div>
+        <h3>1D spectra</h3>
+        <ul>
+          <li>Imports two-column text files (CSV, TXT, DAT, TSV, ASC), or X and Y from two separate files.</li>
+          <li>Selects a region of interest and removes a baseline: linear, polynomial or asymmetric least squares.</li>
+          <li>Fits peaks with a Lorentzian, Gaussian or pseudo-Voigt model.</li>
+          <li>Chooses the number of peaks (one to five) by comparing models, or fits the number you set.</li>
+          <li>Reports position, height, FWHM and area with uncertainties, plus R squared, AIC, BIC and other statistics.</li>
+          <li>Shifts the axis to a reference line, such as silicon at 520.7 cm⁻¹.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>2D maps</h3>
+        <ul>
+          <li>Imports a map from its header, spectral-axis and intensity files, recognised by their content.</li>
+          <li>Calibrates every pixel against a reference line so that drift does not blur the maps.</li>
+          <li>Tests every pixel for a real peak, with control of the false-discovery rate, before fitting.</li>
+          <li>Fits the target peak in every pixel and classifies each fit as valid or rejected, with the reason.</li>
+          <li>Draws heat maps of position, width, amplitude, intensity, area, residual and R squared, and exports images and tables.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Trust</h3>
+        <ul>
+          <li>Every result comes with uncertainties and quality flags.</li>
+          <li>A fit that should not be trusted is flagged in plain language.</li>
+          <li>The analysis is checked against synthetic data with a known answer, against an independent least-squares fit, and against the signal-to-noise of real measurements.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screenshots">
+  <div class="wrap">
+    <h2>A tour of the application</h2>
+    <p class="sub">Click an image to see it at full size.</p>
+
+    <h3 class="group">1D spectra</h3>
+    <div class="gallery">
+      <figure><a href="images/02_1d_import_preview.png"><img loading="lazy" src="images/02_1d_import_preview.png" alt="Importing a 1D Raman spectrum of MoS2 on SiO2/Si"></a><figcaption>Import a spectrum, choose the columns and inspect the whole measurement.</figcaption></figure>
+      <figure><a href="images/03_1d_roi_baseline.png"><img loading="lazy" src="images/03_1d_roi_baseline.png" alt="Selecting a region of interest and correcting the baseline"></a><figcaption>Select the region of interest and correct the baseline.</figcaption></figure>
+      <figure><a href="images/04_1d_fit_two_peaks.png"><img loading="lazy" src="images/04_1d_fit_two_peaks.png" alt="A two-peak fit with its parameter table and residual"></a><figcaption>Fit the peaks; the table lists position, width, height and area with uncertainties.</figcaption></figure>
+      <figure><a href="images/05_1d_deconvolution_auto.png"><img loading="lazy" src="images/05_1d_deconvolution_auto.png" alt="Automatic comparison of one to five peaks in the deconvolution window"></a><figcaption>The deconvolution window fits one to five peaks, compares the models and recommends one.</figcaption></figure>
+      <figure><a href="images/06_1d_deconvolution_diagnostics.png"><img loading="lazy" src="images/06_1d_deconvolution_diagnostics.png" alt="Peak parameters and diagnostics of the recommended fit"></a><figcaption>Parameters with uncertainties, the reason each model was accepted or rejected, and the diagnostics.</figcaption></figure>
+      <figure><a href="images/07_1d_export.png"><img loading="lazy" src="images/07_1d_export.png" alt="Exporting the curves, the peak table and the figure"></a><figcaption>Export the curves, the peak table and the figure.</figcaption></figure>
+    </div>
+
+    <h3 class="group">2D maps</h3>
+    <div class="gallery">
+      <figure><a href="images/08_2d_import_map.png"><img loading="lazy" src="images/08_2d_import_map.png" alt="Importing a 2D map from its header, axis and intensity files"></a><figcaption>Import a map: the three files are detected and a spectrum preview is shown.</figcaption></figure>
+      <figure><a href="images/09_2d_calibration.png"><img loading="lazy" src="images/09_2d_calibration.png" alt="Calibrating every pixel against a reference line"></a><figcaption>Calibrate every pixel against a reference line such as silicon at 520.7 cm⁻¹.</figcaption></figure>
+      <figure><a href="images/10_2d_fit_settings.png"><img loading="lazy" src="images/10_2d_fit_settings.png" alt="Fit settings for a 2D map"></a><figcaption>Choose the region, target peak, model, baseline and quality limits.</figcaption></figure>
+      <figure><a href="images/11_heatmap_peak_position.png"><img loading="lazy" src="images/11_heatmap_peak_position.png" alt="Heat map of the fitted peak position"></a><figcaption>Heat map of the fitted peak position.</figcaption></figure>
+      <figure><a href="images/12_heatmap_fwhm.png"><img loading="lazy" src="images/12_heatmap_fwhm.png" alt="Heat map of the fitted peak width"></a><figcaption>Heat map of the fitted peak width (FWHM).</figcaption></figure>
+      <figure><a href="images/13_heatmap_r2_status.png"><img loading="lazy" src="images/13_heatmap_r2_status.png" alt="Heat map of R squared with rejected pixels visible"></a><figcaption>R squared or pixel status, with rejected pixels visible.</figcaption></figure>
+      <figure><a href="images/14_heatmap_pixel_fit.png"><img loading="lazy" src="images/14_heatmap_pixel_fit.png" alt="The spectrum and fit of a single selected pixel"></a><figcaption>Select a pixel to see its spectrum and fit.</figcaption></figure>
+      <figure><a href="images/15_heatmap_style_export.png"><img loading="lazy" src="images/15_heatmap_style_export.png" alt="Adjusting the style of a heat map and exporting it"></a><figcaption>Adjust the appearance of a map and export it.</figcaption></figure>
+    </div>
+
+    <h3 class="group">The same analyses from the command line</h3>
+    <div class="gallery">
+      <figure><a href="images/16_cli_fit1d_figure.png"><img loading="lazy" src="images/16_cli_fit1d_figure.png" alt="Figure written by spectramap-cli fit1d"></a><figcaption>The figure written by <code>spectramap-cli fit1d</code>.</figcaption></figure>
+      <figure><a href="images/17_cli_map_position.png"><img loading="lazy" src="images/17_cli_map_position.png" alt="Peak-position map written by spectramap-cli map2d"></a><figcaption>The peak-position map written by <code>spectramap-cli map2d</code>.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="cli" class="alt">
+  <div class="wrap">
+    <h2>Command line</h2>
+    <p class="sub">The command-line tool <code>spectramap-cli</code> has four commands: <code>fit1d</code> fits the peaks of a 1D spectrum, <code>map2d</code> calibrates a map and fits a target peak in every pixel, <code>synth</code> writes synthetic example data, and <code>validate</code> checks the 2D analysis against synthetic maps with known truth. In the downloaded folder the program is <code>spectramap-cli.exe</code> on Windows and <code>spectramap-cli</code> on Linux.</p>
+<pre><code>spectramap-cli synth examples
+spectramap-cli fit1d examples/synthetic/raman_1d/mos2_on_sio2.csv --roi 365 425 --peaks 2 --output-dir results/raman
+spectramap-cli map2d examples/synthetic/raman_map_2d/mos2_on_sio2 --roi 390 420 --reference-position 520.7 --reference-range 505 535 --fit-setting local_window_multiplier=1.5 --output-dir results/map</code></pre>
+  </div>
+</section>
+
+<section id="validation">
+  <div class="wrap">
+    <h2>Validation</h2>
+    <p class="sub">The repository contains the validation scripts, tables and figures, together with a report that states the known limitations.</p>
+    <div class="gallery">
+      <figure><a href="validation/recovery_vs_noise.png"><img loading="lazy" src="validation/recovery_vs_noise.png" alt="Parameter recovery against noise level"></a><figcaption>Recovery versus noise.</figcaption></figure>
+      <figure><a href="validation/detection_performance.png"><img loading="lazy" src="validation/detection_performance.png" alt="Peak detection performance"></a><figcaption>Detection performance.</figcaption></figure>
+      <figure><a href="validation/measured_recovery.png"><img loading="lazy" src="validation/measured_recovery.png" alt="Recovery of parameters from measured data"></a><figcaption>Recovery from measured data.</figcaption></figure>
+    </div>
+    <p><a href="https://github.com/Sherlock-191b/SpectraMap/blob/main/docs/validation/validation_report.md">Read the validation report</a></p>
+  </div>
+</section>
+
+<section id="cite" class="alt">
+  <div class="wrap">
+    <h2>Cite SpectraMap</h2>
+    <p class="sub">If SpectraMap contributes to your work, please cite it. A publication reference and an archive DOI will be added here after publication. The repository holds a machine-readable <a href="https://github.com/Sherlock-191b/SpectraMap/blob/main/CITATION.cff">CITATION.cff</a>.</p>
+<pre><code>Pillai, S. S., and Dubey, S. (2026). SpectraMap, version 1.0.0 [computer software].
+https://github.com/Sherlock-191b/SpectraMap</code></pre>
+    <h3>Authors</h3>
+    <ul>
+      <li>Sanju S Pillai (<a href="https://orcid.org/0009-0001-4682-094X">ORCID</a>), <a href="mailto:sanjusp@iitk.ac.in">sanjusp@iitk.ac.in</a></li>
+      <li>Sudipta Dubey (<a href="https://scholar.google.com/citations?user=CQAVNBoAAAAJ">Google Scholar</a>), <a href="mailto:sudiptad@iitk.ac.in">sudiptad@iitk.ac.in</a></li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>SpectraMap 1.0.0. Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey. Released under the <a href="https://github.com/Sherlock-191b/SpectraMap/blob/main/LICENSE">GNU General Public License, version 3 or later</a>.</p>
+    <p><a href="https://github.com/Sherlock-191b/SpectraMap">Source code</a> · <a href="https://github.com/Sherlock-191b/SpectraMap/issues">Issues</a> · <a href="https://github.com/Sherlock-191b/SpectraMap/releases">Releases</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var ua = navigator.userAgent || "";
+  var key = "";
+  if (/Windows/i.test(ua)) { key = "windows"; }
+  else if (/Android/i.test(ua)) { key = ""; }
+  else if (/Macintosh|Mac OS X/i.test(ua)) { key = "macos"; }
+  else if (/Linux|X11/i.test(ua)) { key = "linux"; }
+  var card = key ? document.getElementById("dl-" + key) : null;
+  if (card) { card.classList.add("suggested"); }
+})();
+</script>
+</body>
+</html>
