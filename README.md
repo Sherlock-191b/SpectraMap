@@ -1,5 +1,7 @@
 # SpectraMap
 
+<img src="docs/assets/app_icon.png" alt="SpectraMap icon" width="96">
+
 **Fit Raman and photoluminescence spectra, map the results over 2D scans, and see how far every number can be trusted.**
 
 ![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
@@ -14,6 +16,8 @@ Two front ends share one analysis code base:
 - a **command-line tool**, `spectramap-cli`, for scripts, batch processing and reproducible analyses.
 
 Version 1.0.0 (release candidate).
+
+> **Not a programmer?** Download the ready-to-run program for Windows or Linux from the [SpectraMap website](https://sherlock-191b.github.io/SpectraMap/). Unzip it and start `SpectraMap`; nothing needs to be installed. On macOS, or to use SpectraMap from Python, see [Installation](#installation).
 
 ## Contents
 
@@ -339,17 +343,17 @@ The test suite has more than 5,000 tests and covers 100% of the statements of th
 
 If you use SpectraMap in your work, please cite the paper that describes it and the archived release:
 
-- *[Paper reference in Computer Physics Communications: to be added]*
+- *[Paper reference: to be added]*
 - *[Software archive DOI (Zenodo): to be added]*
 
 A `CITATION.cff` file with the same information is part of the repository.
 
 ## Authors, data and acknowledgements
 
-| Author | Contribution | ORCID |
-|---|---|---|
-| Sanju S Pillai | Software design and implementation; experimental data acquisition | [ORCID: to be added] |
-| Sudipta Dubey | Original idea | [ORCID: to be added] |
+| Author | Contribution | Profile | Contact |
+|---|---|---|---|
+| Sanju S Pillai | Software design and implementation; experimental data acquisition | [ORCID 0009-0001-4682-094X](https://orcid.org/0009-0001-4682-094X) | sanjusp@iitk.ac.in |
+| Sudipta Dubey | Original idea | [Google Scholar](https://scholar.google.com/citations?user=CQAVNBoAAAAJ) | sudiptad@iitk.ac.in |
 
 **Acknowledgements.** Renaissance Hansda acquired part of the experimental data and tested the graphical interface.
 

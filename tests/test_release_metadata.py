@@ -15,6 +15,9 @@ import spectramap
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src" / "spectramap"
 
+# Import names that differ from the name of the distribution that provides them.
+DISTRIBUTION_OF_IMPORT = {"pyside6": "pyside6-essentials"}
+
 
 def _normalise(name):
     return name.lower().replace("_", "-")
@@ -76,7 +79,10 @@ def test_pyproject_core_metadata():
 def test_every_imported_third_party_package_is_declared():
     project = _read_project(pytest.importorskip("tomllib"))
     declared = _declared_dependencies(project)
-    imported = {_normalise(name) for name in _imported_third_party_modules()}
+    imported = {
+        DISTRIBUTION_OF_IMPORT.get(_normalise(name), _normalise(name))
+        for name in _imported_third_party_modules()
+    }
 
     assert imported <= declared, sorted(imported - declared)
 

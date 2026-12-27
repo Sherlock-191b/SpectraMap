@@ -136,9 +136,9 @@ jobs:
       matrix:
         include:
           - set: oldest-candidate
-            pins: "numpy==1.26.* scipy==1.11.* pandas==2.1.* matplotlib==3.8.* PySide6==6.6.*"
+            pins: "numpy==1.26.* scipy==1.11.* pandas==2.1.* matplotlib==3.8.* PySide6-Essentials==6.6.*"
           - set: middle-candidate
-            pins: "numpy==2.0.* scipy==1.13.* pandas==2.2.* matplotlib==3.9.* PySide6==6.7.*"
+            pins: "numpy==2.0.* scipy==1.13.* pandas==2.2.* matplotlib==3.9.* PySide6-Essentials==6.7.*"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -155,6 +155,6 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ${{ matrix.pins }}
           python -m pip install -e ".[test]"
-          python -m pip list --format=freeze | grep -i -E "^(numpy|scipy|pandas|matplotlib|pyside6|shiboken6)=="
+          python -m pip list --format=freeze | grep -i -E "^(numpy|scipy|pandas|matplotlib|pyside6[-_]essentials|shiboken6)=="
       - name: Run the test suite
         run: python -m pytest -q

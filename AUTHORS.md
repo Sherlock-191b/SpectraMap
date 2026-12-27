@@ -6,8 +6,8 @@ Copyright (C) 2026 Sanju S Pillai and Sudipta Dubey
 
 ## Authors
 
-- **Sanju S Pillai**: software design and implementation (all of the code) and experimental data acquisition.
-- **Sudipta Dubey**: original idea.
+- **Sanju S Pillai** (sanjusp@iitk.ac.in; [ORCID 0009-0001-4682-094X](https://orcid.org/0009-0001-4682-094X)): software design and implementation (all of the code) and experimental data acquisition.
+- **Sudipta Dubey** (sudiptad@iitk.ac.in; [Google Scholar](https://scholar.google.com/citations?user=CQAVNBoAAAAJ)): original idea.
 
 Both authors: Quantum Materials and Devices Lab (QMD Lab), Department of Physics, IIT Kanpur.
 

@@ -81,7 +81,7 @@ def button(window, text):
 
 class TestLayout:
     def test_title_size_and_state(self, selector):
-        assert selector.windowTitle() == "Spectral Plotter and Map Analyzer"
+        assert selector.windowTitle() == "SpectraMap"
         assert (selector.width(), selector.height()) == (900, 500)
         assert selector.one_d_window is None and selector.two_d_window is None
 

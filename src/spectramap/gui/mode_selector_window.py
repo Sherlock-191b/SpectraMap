@@ -30,7 +30,7 @@ class ModeSelectorWindow(QMainWindow):
         self.two_d_window = None
 
         self.setWindowTitle(
-            "Spectral Plotter and Map Analyzer"
+            "SpectraMap"
         )
 
         self.resize(
@@ -58,7 +58,7 @@ class ModeSelectorWindow(QMainWindow):
         layout.setSpacing(20)
 
         title_label = QLabel(
-            "Spectral Plotter and Map Analyzer"
+            "SpectraMap"
         )
 
         title_label.setStyleSheet(
