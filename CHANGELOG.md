@@ -4,7 +4,7 @@ All notable changes to SpectraMap are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version
 numbers follow [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - to be dated when the version is tagged
+## [1.0.0] - 2027-01-01
 
 ### Added
 
