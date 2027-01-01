@@ -4,7 +4,7 @@
 
 **Fit Raman and photoluminescence spectra, map the results over 2D scans, and see how far every number can be trusted.**
 
-![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
+![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg) [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25857718-blue.svg)](https://doi.org/10.5281/zenodo.25857718)
 
 <!-- After the release, add the Zenodo DOI badge and the CI status badge here. -->
 
